@@ -1,6 +1,6 @@
 import { io } from 'socket.io-client';
 
-const URL = 'http://localhost:8080';
+const URL = 'http://localhost:3002';
 
 console.log("Creating socket...");
 

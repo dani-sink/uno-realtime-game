@@ -1,61 +1,56 @@
-# 🟡 Phase 2 — Room & Player Management
+# Phase 2: Player Management & Room Constraints
 
-## 🎯 Objective
+## 🎯 Goal
 
 Manage players within rooms and enforce game constraints.
 
 ---
 
-## 🧠 Core Features
+## 🔧 Features Implemented
 
-- Track players in each room
 - Limit rooms to 2 players
+- Track players using socket IDs
 - Handle player disconnects
-- Keep frontend synced with room state
+- Automatically clean up empty rooms
+- Detect disconnect during game
 
 ---
 
-## 📦 Data Structure
+## 🧠 Key Concepts
 
-roomState = Map()
+### Player Tracking
 
-roomState.get(roomId) = {
-players: [socketId1, socketId2]
-}
+- Each player identified by `socket.id`
+- Stored in:
 
----
+  ```js
+  room.players = [socketId1, socketId2];
+  ```
 
-## ⚙️ Key Events
+### Room Capacity
 
-### join_room
+- Maximum of 2 players per room
+- Additional join attempts rejected
 
-- Adds player to room if not full
-- Emits:
-  - room_update
-  - action_error (if full)
+### Disconnect Handling
 
-### room_update
-
-- Broadcasts updated player list
-
-### room_full
-
-- Notifies player if room is full
+- On disconnect:
+  - Remove player from room
+  - If room empty → delete room
+  - If game active → remaining player wins
 
 ---
 
-## 🔌 Disconnect Handling
+## ⚠️ Challenges
 
-### disconnecting
-
-- Remove player from room
-- If no players remain → delete room
-- If players remain → update room
+- Keeping room state consistent during disconnects
+- Avoiding orphaned rooms
+- Handling mid-game exits
 
 ---
 
-## 🚀 Outcome
+## ✅ Outcome
 
-- Rooms capped at 2 players
-- Real-time player list updates
-- Clean disconnect handling
+- Stable player management system
+- Proper room lifecycle handling
+- Reliable multiplayer session control

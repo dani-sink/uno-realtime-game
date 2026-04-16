@@ -1,47 +1,61 @@
-# 🔵 Phase 1 — Socket Setup & Basic Messaging
+# Phase 1: Socket Connection & Room System
 
-## 🎯 Objective
+## 🎯 Goal
 
-Set up real-time communication using Socket.IO and enable basic messaging between clients.
-
----
-
-## 🧠 Core Features
-
-- Client connects to server via Socket.IO
-- Users can join rooms
-- Users can send messages within a room
-- Messages are broadcast to all users in the same room
+Establish real-time communication between clients and implement a basic room system.
 
 ---
 
-## ⚙️ Key Events
+## 🔧 Features Implemented
 
-### join_room
-
-- User joins a specific room
-- Socket joins using: socket.join(roomId)
-
-### send_message
-
-- User sends a message to a room
-- Server broadcasts message to all users in that room
-
-### receive_message
-
-- Clients receive messages in real-time
+- Socket.IO server setup
+- Client connection and disconnection handling
+- Room creation and joining
+- Basic messaging system for testing
+- Room state tracking using a Map
 
 ---
 
-## 📡 Event Flow
+## 🧠 Key Concepts
 
-Client → join_room → Server  
-Client → send_message → Server → broadcast → Clients
+### WebSocket Communication
+
+- Used Socket.IO for real-time bidirectional communication
+- Clients connect to the server and maintain persistent connections
+
+### Room Management
+
+- Each room identified by a `roomId`
+- Stored in a `Map`:
+
+  ```js
+  roomId -> { players: [] }
+  ```
+
+### Event Flow
+
+#### Client → Server
+
+- `join_room`
+- `send_message`
+
+#### Server → Client
+
+- `receive_message`
+- `room_update`
 
 ---
 
-## 🚀 Outcome
+## ⚠️ Challenges
 
-- Working Socket.IO connection
-- Room-based communication
-- Real-time messaging system
+- Ensuring players are correctly added to rooms
+- Preventing duplicate or invalid room joins
+- Handling disconnect cleanup
+
+---
+
+## ✅ Outcome
+
+- Successfully created a real-time communication layer
+- Verified multi-client connectivity
+- Established the foundation for multiplayer gameplay

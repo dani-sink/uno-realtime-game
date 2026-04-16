@@ -265,11 +265,240 @@ The server now fully manages multiplayer room sessions by:
 
 ---
 
-## 🚀 Next Step
+# 🟢 Phase 3 — Game Logic (UNO Core Mechanics)
 
-➡️ Phase 3 — Game State Management
+## 🎯 Objective
 
-- Create game state per room (deck, hands, turns)
-- Synchronize gameplay actions
-- Implement turn-based logic
-- Handle win conditions
+Implement core UNO gameplay mechanics on the server, including:
+
+- Game setup (deck, hands, turns)
+- Card play validation
+- Turn system
+- Special cards (Skip, Draw 2, Wild)
+- Win condition
+- Deck reshuffling
+- Disconnect handling
+
+---
+
+## 🧠 Game State Structure
+
+Each room maintains its own game state using a Map:
+
+roomState = {
+roomId: {
+players: [],
+deck: [],
+hands: {},
+discardPile: [],
+currentTurn: null,
+gameStatus: "waiting" | "starting" | "in_progress" | "finished",
+winner: null
+}
+}
+
+---
+
+## 🎮 Game Setup (on 2nd player join)
+
+Steps:
+
+1. Create and shuffle deck
+2. Initialize player hands
+3. Deal 7 cards to each player
+4. Place one card in discard pile
+5. Set first player’s turn
+6. Start game
+
+Events Emitted:
+
+- room_update → shared game state
+- hand_update → private player hands
+
+---
+
+## 🃏 Play Card (play_card)
+
+### Validations
+
+- Room exists
+- Game is in progress
+- It is the player’s turn
+- Player owns the card
+- Move is valid:
+  - Same color OR
+  - Same value OR
+  - Wild card
+
+---
+
+## 🟡 Wild Card Support
+
+Player must provide chosenColor
+
+Stored as:
+
+{
+color: chosenColor,
+value: "wild",
+originalColor: "wild"
+}
+
+---
+
+## 🔵 Special Cards
+
+Skip:
+
+- Skips next player's turn
+
+Draw 2:
+
+- Next player draws 2 cards
+- Turn skips them
+
+turnSteps = 2
+
+---
+
+## 🔄 Turn System
+
+const nextIndex = (currentIndex + turnSteps) % room.players.length;
+room.currentTurn = room.players[nextIndex];
+
+---
+
+## 🏆 Win Condition
+
+If a player has no cards left:
+
+room.winner = playerId;
+room.gameStatus = "finished";
+
+Events:
+
+- room_update
+- game_end
+
+---
+
+## 🧩 Draw Card (draw_card)
+
+Flow:
+
+1. Validate state
+2. Reshuffle deck if empty
+3. Draw one card
+4. Add to player hand
+5. Advance turn
+
+---
+
+## 🔁 Deck Reshuffling
+
+When deck is empty:
+
+Logic:
+
+- Keep top discard card
+- Move rest into deck
+- Reset wild cards
+- Shuffle
+
+const reshuffleDeckFromDiscard = (room) => {
+if (room.discardPile.length <= 1) return false;
+
+const topCard = room.discardPile.at(-1);
+
+const rest = room.discardPile
+.slice(0, -1)
+.map(card =>
+card.value === "wild"
+? { color: "wild", value: "wild" }
+: card
+);
+
+room.deck = shuffleDeck(rest);
+room.discardPile = [topCard];
+
+return true;
+};
+
+---
+
+## 💬 Messaging System
+
+Players can send messages within a room:
+
+socket.on("send_message", ...)
+
+Validation:
+
+- Room exists
+- Message is not empty
+- Player belongs to room
+
+---
+
+## ❌ Error Handling
+
+All invalid actions emit:
+
+socket.emit("action_error", {
+action: "play_card",
+message: "Reason..."
+});
+
+Covered Cases:
+
+- Invalid move
+- Wrong turn
+- Missing card
+- Empty deck
+- Invalid wild color
+
+---
+
+## 🔌 Disconnect Handling
+
+Behavior:
+
+- Remove player from room
+- Delete room if empty
+
+If game is active and 1 player remains:
+
+room.gameStatus = "finished";
+room.winner = remainingPlayer;
+room.currentTurn = null;
+
+Events:
+
+- room_update
+- game_end
+
+---
+
+## 📡 Event Summary
+
+room_update → Broadcast → Shared game state  
+hand_update → Private → Player hand updates  
+game_end → Broadcast → Game finished  
+action_error → Private → Invalid action  
+receive_message → Broadcast → Chat message
+
+---
+
+## 🚀 Outcome
+
+By the end of Phase 3, you have:
+
+- Fully functional multiplayer UNO backend
+- Real-time gameplay with Socket.IO
+- Turn-based logic with validation
+- Special card mechanics
+- Deck lifecycle management
+- Clean error handling
+- Robust disconnect handling
+
+---

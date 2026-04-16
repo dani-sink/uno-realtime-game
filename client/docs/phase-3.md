@@ -1,150 +1,89 @@
-# 🟢 Phase 3 — Game Logic (UNO Core Mechanics)
+# Phase 3: Core Game Logic (Backend)
 
-## 🎯 Objective
+## 🎯 Goal
 
-Implement core UNO gameplay mechanics on the server.
-
----
-
-## 🧠 Game State
-
-roomState = {
-roomId: {
-players: [],
-deck: [],
-hands: {},
-discardPile: [],
-currentTurn: null,
-gameStatus: "waiting" | "starting" | "in_progress" | "finished",
-winner: null
-}
-}
+Implement full Uno game logic on the backend.
 
 ---
 
-## 🎮 Game Setup
+## 🔧 Features Implemented
 
-- Create deck
-- Shuffle deck
-- Deal 7 cards to each player
-- Initialize discard pile
-- Set first turn
-- Start game
+- Deck generation
+- Fisher-Yates shuffle
+- Card dealing (7 cards per player)
+- Discard pile initialization
+- Turn-based system
 
 ---
 
-## 🃏 Play Card
+## 🎮 Gameplay Rules
 
-### Validations
+- Match by **color**
+- Match by **value**
+- Play **wild cards**
+- Draw card ends turn
+- Skip skips opponent
+- Draw 2:
+  - opponent draws 2
+  - opponent loses turn
 
-- Room exists
-- Game is active
+---
+
+## 🧠 Key Concepts
+
+### Server-Authoritative Logic
+
+- All validation handled on backend
+- Prevents cheating and ensures consistency
+
+### State Structure
+
+```js
+room = {
+  players,
+  deck,
+  hands,
+  discardPile,
+  currentTurn,
+  gameStatus,
+  winner,
+};
+```
+
+### Validation Checks
+
 - Correct turn
-- Player owns card
-- Move is valid
-
----
-
-## 🟡 Wild Card
-
-- Requires chosenColor
-- Stored as:
-
-{
-color: chosenColor,
-value: "wild",
-originalColor: "wild"
-}
-
----
-
-## 🔵 Special Cards
-
-Skip:
-
-- Skip next player's turn
-
-Draw 2:
-
-- Next player draws 2 cards
-- Turn skips them
-
----
-
-## 🔄 Turn Logic
-
-const nextIndex = (currentIndex + turnSteps) % room.players.length;
-
----
-
-## 🏆 Win Condition
-
-- Player reaches 0 cards
-- Game ends
-- Winner is set
-
----
-
-## 🧩 Draw Card
-
-- Draw 1 card
-- Add to hand
-- Turn passes
+- Card exists in hand
+- Valid move (color/value/wild)
+- Deck availability
 
 ---
 
 ## 🔁 Deck Reshuffling
 
-- Keep top discard
-- Move rest into deck
-- Reset wild cards
-- Shuffle
+- When deck is empty:
+  - reuse discard pile (except top card)
+  - reset wild cards
 
 ---
 
-## 💬 Messaging
+## 🏁 Win Condition
 
-- Players can chat in room
-- Validates message and membership
-
----
-
-## ❌ Error Handling
-
-All invalid actions emit:
-
-socket.emit("action_error", {
-action,
-message
-});
+- Player with 0 cards wins immediately
+- Game status → `finished`
 
 ---
 
-## 🔌 Disconnect Handling
+## ⚠️ Challenges
 
-- Remove player
-- Delete empty room
-- If game active and 1 player remains:
-  - End game
-  - Declare winner
+- Handling edge cases (empty deck, invalid moves)
+- Maintaining consistent state across events
+- Implementing action cards correctly
 
 ---
 
-## 📡 Events
+## ✅ Outcome
 
-- room_update
-- hand_update
-- game_end
-- action_error
-- receive_message
-
----
-
-## 🚀 Outcome
-
-- Fully working multiplayer UNO backend
-- Turn-based gameplay
-- Special cards supported
-- Reshuffling system
-- Robust error handling
-- Clean disconnect logic
+- Fully functional Uno game engine
+- Robust validation and state handling
+- Ready for frontend integration
