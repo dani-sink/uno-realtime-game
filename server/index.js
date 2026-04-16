@@ -14,7 +14,7 @@ const io = new Server(server, {
   },
 });
 
-const port = 8080;
+const port = 3002;
 
 const numPlayers = 2
 
@@ -120,12 +120,14 @@ io.on("connection", (socket) => {
       console.log(`User ${socket.id} joined ${roomId}`);
 
       const room = roomState.get(roomId);
+      room.currentTurn = socket.id
 
       // Notify room that a player joined (waiting state)
       io.to(roomId).emit("room_update", {
         roomId,
         playerList: room.players,
         gameStatus: room.gameStatus,
+        currentTurn: room.currentTurn,
       });
 
       return;
@@ -477,7 +479,7 @@ io.on("connection", (socket) => {
     io.to(playerId).emit("hand_update", {
       playerId,
       playerHand: room.hands[playerId],
-      drawnCard,
+      drawnCards: [drawnCard],
     });
   });
 
