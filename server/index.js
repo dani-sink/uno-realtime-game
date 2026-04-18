@@ -120,7 +120,7 @@ io.on("connection", (socket) => {
       console.log(`User ${socket.id} joined ${roomId}`);
 
       const room = roomState.get(roomId);
-      room.currentTurn = socket.id
+      room.currentTurn = socket.id;
 
       // Notify room that a player joined (waiting state)
       io.to(roomId).emit("room_update", {
@@ -186,6 +186,12 @@ io.on("connection", (socket) => {
 
     console.log(`User ${socket.id} joined ${roomId}`);
 
+    // Record card counts for each player
+    const playerCardCounts = {}
+    for (const player_id of room.players) {
+      playerCardCounts[player_id] = room.hands[player_id].length;
+    }
+
     // Broadcast shared game state to all players
     io.to(roomId).emit("room_update", {
       roomId,
@@ -193,6 +199,7 @@ io.on("connection", (socket) => {
       gameStatus: room.gameStatus,
       currentTurn: room.currentTurn,
       topDiscardCard,
+      playerCardCounts,
     });
 
     // Send each player their private hand
@@ -327,12 +334,18 @@ io.on("connection", (socket) => {
       room.winner = playerId;
       room.gameStatus = "finished";
 
+      const playerCardCounts = {}
+      for (const player_id of room.players) {
+        playerCardCounts[player_id] = room.hands[player_id].length;
+      }
+
       io.to(roomId).emit("room_update", {
         roomId,
         playerList: room.players,
         gameStatus: room.gameStatus,
         currentTurn: room.currentTurn,
         topDiscardCard,
+        playerCardCounts,
         winner: room.winner,
       });
 
@@ -380,12 +393,19 @@ io.on("connection", (socket) => {
     const nextIndex = (currentIndex + turnSteps) % room.players.length;
     room.currentTurn = room.players[nextIndex];
 
+    // Record card counts for each player
+    const playerCardCounts = {}
+    for (const player_id of room.players) {
+      playerCardCounts[player_id] = room.hands[player_id].length;
+    }
+
     // Broadcast updated shared game state
     io.to(roomId).emit("room_update", {
       roomId,
       playerList: room.players,
       gameStatus: room.gameStatus,
       currentTurn: room.currentTurn,
+      playerCardCounts,
       topDiscardCard,
     });
 
@@ -466,6 +486,12 @@ io.on("connection", (socket) => {
     const topDiscardCard =
       room.discardPile[room.discardPile.length - 1];
 
+    // Record card counts for each player
+    const playerCardCounts = {}
+    for (const player_id of room.players) {
+      playerCardCounts[player_id] = room.hands[player_id].length;
+    }
+
     // Broadcast updated game state
     io.to(roomId).emit("room_update", {
       roomId,
@@ -473,6 +499,7 @@ io.on("connection", (socket) => {
       gameStatus: room.gameStatus,
       currentTurn: room.currentTurn,
       topDiscardCard,
+      playerCardCounts,
     });
 
     // Send updated hand to acting player
@@ -553,6 +580,12 @@ io.on("connection", (socket) => {
         room.currentTurn = null
       }
 
+      // Record card counts for each player
+      const playerCardCounts = {}
+      for (const player_id of room.players) {
+        playerCardCounts[player_id] = room.hands[player_id].length;
+      }
+
       io.to(roomId).emit("room_update", {
         roomId,
         playerList: room.players,
@@ -562,6 +595,7 @@ io.on("connection", (socket) => {
         room.discardPile.length > 0
           ? room.discardPile[room.discardPile.length - 1]
           : null,
+        playerCardCounts,
         winner: room.winner,
       });
 

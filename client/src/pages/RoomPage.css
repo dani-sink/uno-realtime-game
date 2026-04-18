@@ -1,0 +1,472 @@
+/* ================= PAGE BASE ================= */
+
+body {
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.room-page {
+  min-height: 100vh;
+}
+
+/* ================= GLOBAL BUTTON FEEDBACK ================= */
+
+button:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* ================= HEADER SECTION ================= */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px 24px;
+  border-bottom: 1px solid #ccc;
+}
+
+.header h1,
+.header h2 {
+  margin: 0;
+}
+
+.header h1 {
+  font-size: 3rem;
+}
+
+.header h2 {
+  font-size: 1.1rem;
+  font-weight: normal;
+  color: #ccc;
+}
+
+.header-join {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.header-join input {
+  min-width: 180px;
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.header-join button {
+  padding: 10px 14px;
+  border: none;
+  border-radius: 6px;
+  background-color: #333;
+  color: white;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.header-join button:disabled {
+  background-color: #777;
+  cursor: not-allowed;
+}
+
+/* ================= META SECTION ================= */
+
+.meta {
+  display: flex;
+  justify-content: center;
+  padding: 14px 0 8px;
+}
+
+.meta-content {
+  display: flex;
+  gap: 28px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 0.95rem;
+  color: #ccc;
+}
+
+.meta-content p {
+  margin: 0;
+}
+
+/* ================= OPPONENT SECTION ================= */
+
+.opponent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 280px;
+  margin: 18px auto 0;
+  padding: 14px 16px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.opponent h2,
+.opponent h3 {
+  margin: 0;
+}
+
+.opponent h2 {
+  font-size: 1.8rem;
+}
+
+.opponent h3 {
+  font-size: 1rem;
+  font-weight: normal;
+  color: #bbb;
+}
+
+/* ================= CENTER TABLE SECTION ================= */
+
+.center-table {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 440px;
+  margin: 20px auto 0;
+  padding: 22px 24px;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+}
+
+.center-table h2 {
+  margin: 0 0 8px;
+  font-size: 2rem;
+  text-align: center;
+}
+
+.center-table p {
+  margin: 4px 0;
+  text-align: center;
+}
+
+/* ================= DISCARD SECTION ================= */
+
+.discard-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.discard-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 120px;
+  height: 160px;
+  padding: 14px;
+  border: 1px solid #999;
+  border-radius: 12px;
+  font-size: 36px;
+  font-weight: bold;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.discard-card::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+}
+
+/* ================= TURN SECTION ================= */
+
+.turn-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.your-turn {
+  font-weight: bold;
+}
+
+.opponent-turn {
+  opacity: 0.85;
+}
+
+.game-over-turn {
+  font-weight: 600;
+}
+
+/* ================= DRAW SECTION ================= */
+
+.draw-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.draw-section button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  background-color: #333;
+  color: white;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+/* ================= WINNER SECTION ================= */
+
+.winner-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  animation: fadeScaleIn 0.22s ease;
+}
+
+.winner-section h2 {
+  margin: 0;
+  font-size: 2rem;
+}
+
+/* ================= ERROR SECTION ================= */
+
+.error-section {
+  min-height: 24px;
+}
+
+.error-section h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: normal;
+  color: #ffb3b3;
+}
+
+/* ================= PLAYER AREA ================= */
+
+.player-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  margin-top: 24px;
+  padding-bottom: 10px;
+}
+
+/* ================= WILD PICKER ================= */
+
+.wild-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  animation: fadeScaleIn 0.18s ease;
+}
+
+.wild-picker h2 {
+  margin: 0;
+}
+
+.wild-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.wild-buttons button {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 6px;
+  background-color: #333;
+  color: white;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+/* ================= HAND SECTION ================= */
+
+.hand-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.hand-section h2 {
+  margin: 0;
+  font-size: 2.2rem;
+}
+
+.hand {
+  margin-top: 4px;
+  min-height: 120px;
+}
+
+.card-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  max-width: 900px;
+}
+
+.card {
+  position: relative;
+  overflow: hidden;
+  min-width: 70px;
+  height: 100px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  font-size: 26px;
+  font-weight: bold;
+  transition:
+    opacity 0.15s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease,
+    filter 0.18s ease;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.card.red,
+.discard-card.red {
+  background-color: #ef4444;
+  color: #fff;
+}
+
+.card.blue,
+.discard-card.blue {
+  background-color: #3b82f6;
+  color: #fff;
+}
+
+.card.green,
+.discard-card.green {
+  background-color: #22c55e;
+  color: #fff;
+}
+
+.card.yellow,
+.discard-card.yellow {
+  background-color: #facc15;
+  color: #222;
+}
+
+.card.wild,
+.discard-card.wild {
+  background: linear-gradient(135deg, #ef4444, #3b82f6, #22c55e, #eab308);
+  color: #fff;
+}
+
+.card.playable {
+  cursor: pointer;
+  opacity: 1;
+  border-color: #ddd;
+  transform: scale(1);
+}
+
+.card.playable:active {
+  transform: translateY(-2px) scale(0.98);
+}
+
+.card.playable:hover {
+  transform: translateY(-4px) scale(1.05);
+  border-color: #fff;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.4);
+}
+
+.card.unplayable {
+  cursor: default;
+  filter: grayscale(40%);
+  opacity: 0.35;
+  border-color: #444;
+}
+
+.card.inactive {
+  cursor: not-allowed;
+  opacity: 0.2;
+  border-color: #333;
+}
+
+/* ================= ANIMATIONS ================= */
+
+@keyframes fadeScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ================= RESET SECTION ================= */
+
+.reset-section {
+  display: flex;
+  justify-content: center;
+  margin: 24px 0 32px;
+}
+
+.reset-section button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  background-color: #333;
+  color: white;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
