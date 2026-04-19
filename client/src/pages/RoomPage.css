@@ -2,6 +2,7 @@
 
 body {
   margin: 0;
+  font-family: 'Inter', sans-serif;
 }
 
 * {
@@ -12,7 +13,7 @@ body {
   min-height: 100vh;
 }
 
-/* ================= GLOBAL BUTTON FEEDBACK ================= */
+/* ================= GLOBAL INTERACTIONS ================= */
 
 button:hover:not(:disabled) {
   transform: translateY(-2px);
@@ -20,6 +21,41 @@ button:hover:not(:disabled) {
 
 button:active:not(:disabled) {
   transform: translateY(0);
+}
+
+/* ================= LAYOUT WRAPPERS ================= */
+
+.top-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.game-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.opponent-area,
+.table-area {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.opponent,
+.center-table,
+.wild-picker {
+    background: rgba(255, 255, 255, 0.02);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.bottom-panel {
+  width: 100%;
 }
 
 /* ================= HEADER SECTION ================= */
@@ -33,6 +69,13 @@ button:active:not(:disabled) {
   padding: 20px 24px;
   border-bottom: 1px solid #ccc;
 }
+
+.header h1 {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
 
 .header h1,
 .header h2 {
@@ -61,20 +104,33 @@ button:active:not(:disabled) {
   padding: 10px 12px;
   border: 1px solid #ccc;
   border-radius: 6px;
+  font-family: 'Inter', 'sans-serif';
 }
 
-.header-join button {
-  padding: 10px 14px;
+.header-join button,
+.draw-section button,
+.wild-buttons button,
+.reset-section button {
+  padding: 10px 16px;
   border: none;
   border-radius: 6px;
   background-color: #333;
   color: white;
   cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+  font-family: 'Inter', 'sans-serif';
   transition:
     transform 0.15s ease,
     opacity 0.15s ease,
     background-color 0.15s ease,
     box-shadow 0.15s ease;
+}
+
+.header-join button:hover:not(:disabled),
+.draw-section button:hover,
+.wild-buttons button:hover,
+.reset-section button:hover {
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.26);
 }
 
 .header-join button:disabled {
@@ -111,7 +167,7 @@ button:active:not(:disabled) {
   align-items: center;
   gap: 6px;
   width: 280px;
-  margin: 18px auto 0;
+  margin: 0 auto;
   padding: 14px 16px;
   border: 1px solid #ddd;
   border-radius: 8px;
@@ -141,7 +197,7 @@ button:active:not(:disabled) {
   gap: 24px;
   width: 100%;
   max-width: 440px;
-  margin: 20px auto 0;
+  margin: 0 auto;
   padding: 22px 24px;
   border: 1px solid #ccc;
   border-radius: 10px;
@@ -171,9 +227,8 @@ button:active:not(:disabled) {
   position: relative;
   overflow: hidden;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
   width: 120px;
   height: 160px;
   padding: 14px;
@@ -181,6 +236,7 @@ button:active:not(:disabled) {
   border-radius: 12px;
   font-size: 36px;
   font-weight: bold;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
@@ -196,56 +252,25 @@ button:active:not(:disabled) {
   border: 2px solid rgba(255, 255, 255, 0.18);
 }
 
-/* ================= TURN SECTION ================= */
+/* ================= TURN / STATUS SECTION ================= */
 
-.turn-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.your-turn {
-  font-weight: bold;
-}
-
-.opponent-turn {
-  opacity: 0.85;
-}
-
-.game-over-turn {
-  font-weight: 600;
-}
-
-/* ================= DRAW SECTION ================= */
-
-.draw-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.draw-section button {
-  padding: 10px 16px;
-  border: none;
-  border-radius: 6px;
-  background-color: #333;
-  color: white;
-  cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    opacity 0.15s ease,
-    background-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-/* ================= WINNER SECTION ================= */
-
+.turn-section,
+.draw-section,
 .winner-section {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+.turn-section {
+  gap: 4px;
+}
+
+.draw-section {
+  gap: 10px;
+}
+
+.winner-section {
   gap: 4px;
   animation: fadeScaleIn 0.22s ease;
 }
@@ -255,7 +280,20 @@ button:active:not(:disabled) {
   font-size: 2rem;
 }
 
-/* ================= ERROR SECTION ================= */
+.your-turn {
+  font-weight: bold;
+  color: #ffffff;
+}
+
+.opponent-turn {
+  opacity: 0.9;
+  color: #d6d6d6;
+}
+
+.game-over-turn {
+  font-weight: 600;
+  color: #f3f3f3;
+}
 
 .error-section {
   min-height: 24px;
@@ -265,17 +303,18 @@ button:active:not(:disabled) {
   margin: 0;
   font-size: 0.95rem;
   font-weight: normal;
-  color: #ffb3b3;
+  color: #ff9b9b;
 }
 
 /* ================= PLAYER AREA ================= */
 
 .player-area {
+  width: 100%;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 18px;
-  margin-top: 24px;
   padding-bottom: 10px;
 }
 
@@ -305,21 +344,12 @@ button:active:not(:disabled) {
 
 .wild-buttons button {
   padding: 8px 12px;
-  border: none;
-  border-radius: 6px;
-  background-color: #333;
-  color: white;
-  cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    opacity 0.15s ease,
-    background-color 0.15s ease,
-    box-shadow 0.15s ease;
 }
 
 /* ================= HAND SECTION ================= */
 
 .hand-section {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -332,19 +362,25 @@ button:active:not(:disabled) {
 }
 
 .hand {
+  width: 100%;
+  max-width: 100%;
   margin-top: 4px;
   min-height: 120px;
+  display: flex;
+  justify-content: center;
 }
 
 .card-list {
   list-style: none;
-  padding: 0;
+  padding: 0 12px;
   margin: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   justify-content: center;
-  max-width: 900px;
+  width: 100%;
+  max-width: min(1400px, 92vw);
+  scroll-behavior: smooth;
 }
 
 .card {
@@ -356,10 +392,12 @@ button:active:not(:disabled) {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid rgba(255, 255, 255, 0.2);
+  flex: 0 0 auto;
   border-radius: 10px;
   font-size: 26px;
   font-weight: bold;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
   transition:
     opacity 0.15s ease,
     transform 0.18s ease,
@@ -375,6 +413,8 @@ button:active:not(:disabled) {
   border-radius: 8px;
   border: 2px solid rgba(255, 255, 255, 0.2);
 }
+
+/* ================= CARD COLORS ================= */
 
 .card.red,
 .discard-card.red {
@@ -406,6 +446,8 @@ button:active:not(:disabled) {
   color: #fff;
 }
 
+/* ================= CARD STATES ================= */
+
 .card.playable {
   cursor: pointer;
   opacity: 1;
@@ -420,7 +462,9 @@ button:active:not(:disabled) {
 .card.playable:hover {
   transform: translateY(-4px) scale(1.05);
   border-color: #fff;
-  box-shadow: 0 0 8px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    0 0 8px rgba(255, 255, 255, 0.18),
+    0 10px 18px rgba(0, 0, 0, 0.35);
 }
 
 .card.unplayable {
@@ -434,6 +478,124 @@ button:active:not(:disabled) {
   cursor: not-allowed;
   opacity: 0.2;
   border-color: #333;
+}
+
+/* ================= MOBILE / SMALL SCREEN HAND ================= */
+
+@media (max-width: 900px) {
+    .header h1 {
+        font-size: 2.5rem;
+    }
+
+    .center-table {
+        max-width: 400px;
+        padding: 20px;
+    }
+
+    .center-table h2,
+    .hand-section h2 {
+        font-size: 1.8rem;
+    }
+
+    .discard-card {
+        width: 100px;
+        height: 140px;
+        font-size: 30px;
+    }
+
+    .card {
+        min-width: 64px;
+        height: 92px;
+        padding: 12px 12px;
+        font-size: 22px;
+    }
+
+    .card-list {
+        max-width: min(1000px, 95vw);
+    }
+}
+
+
+@media (max-width: 768px) {
+  .hand {
+    overflow: hidden;
+  }
+
+  .card-list {
+    flex-wrap: nowrap;
+    justify-content: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 10px 24px;
+    scrollbar-width: thin;
+  }
+
+  .card-list::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .card-list::-webkit-scrollbar-thumb {
+    background: #555;
+    border-radius: 4px;
+  }
+}
+
+@media (max-width: 600px) {
+    .header {
+        padding: 16px;
+        gap: 12px;
+    }
+
+    .header h1 {
+        font-size: 2rem;
+    }
+
+    .header h2 {
+        font-size: 1rem;
+    }
+
+    .meta-content {
+        gap: 16px;
+        font-size: 0.9rem;
+    }
+
+    .opponent {
+        width: min(280px, 92vw);
+    }
+
+    .center-table {
+        width: min(92vw, 400px);
+        padding: 18px 16px;
+        gap: 18px;
+    }
+
+    .center-table h2,
+    .hand-section h2 {
+        font-size: 1.6rem;
+    }
+
+    .discard-card {
+        width: 88px;
+        height: 124px;
+        font-size: 26px;
+    }
+
+    .card-list {
+        gap: 8px;
+        padding: 10px 12px;
+        justify-content: center;
+    }
+
+    .card {
+        min-width: 58px;
+        height: 84px;
+        padding: 10px 12px;
+        font-size: 20px;
+    }
+
+    .wild-picker {
+        width: min(92vw, 360px);
+    }
 }
 
 /* ================= ANIMATIONS ================= */
@@ -457,16 +619,3 @@ button:active:not(:disabled) {
   margin: 24px 0 32px;
 }
 
-.reset-section button {
-  padding: 10px 16px;
-  border: none;
-  border-radius: 6px;
-  background-color: #333;
-  color: white;
-  cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    opacity 0.15s ease,
-    background-color 0.15s ease,
-    box-shadow 0.15s ease;
-}

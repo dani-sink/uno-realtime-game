@@ -1,6 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { socket } from '../socket/socket.js';
 import './RoomPage.css';
+import RoomHeader from '../components/room/RoomHeader.jsx';
+import MetaInfo from '../components/room/MetaInfo.jsx';
+import OpponentPanel from '../components/room/OpponentPanel.jsx';
+import DiscardPile from '../components/room/DiscardPile.jsx';
+import TurnInfo from '../components/room/TurnInfo.jsx';
+import DrawSection from '../components/room/DrawSection.jsx';
+import WinnerBanner from '../components/room/WinnerBanner.jsx';
+import ErrorBanner from '../components/room/ErrorBanner.jsx';
+import WildColorPicker from '../components/room/WildColorPicker.jsx';
+import PlayerHand from '../components/room/PlayerHand.jsx';
+import LeaveGameButton from '../components/room/LeaveGameButton.jsx';
 
 const RoomPage = () => {
   // =========================
@@ -85,15 +96,20 @@ const RoomPage = () => {
   const topDiscardCard = roomData?.topDiscardCard ?? null;
   const playerList = roomData?.playerList ?? [];
   const playerCardCounts = roomData?.playerCardCounts ?? {};
-
+  
   const isMyTurn = currentTurn === socket.id;
   const isGameInProgress = gameStatus === 'in_progress';
   const isGameFinished = gameStatus === 'finished' || !!winner;
   const opponentId = playerList.find((pid) => pid !== socket.id) ?? null;
-
+  
   const canAct = connected && isGameInProgress && isMyTurn && !isGameFinished;
   const didIWin = winner === socket.id;
   const canJoinRoom = connected && roomId.trim() && playerName.trim();
+  
+  const roomIdDisplay = roomData?.roomId ?? 'N/A';
+  const gameStatusDisplay = gameStatus || 'Not started';
+  const playerCount = playerList.length;
+  const opponentCardCount = playerCardCounts[opponentId] ?? 0
 
   // =========================
   // HELPERS
@@ -187,142 +203,84 @@ const RoomPage = () => {
     setErrorMessage('');
   };
 
+
   return (
     <div className="room-page">
-      <div className="header">
-        <h1>Uno Game</h1>
-        <h2>{connected ? 'Connected' : 'Disconnected'}</h2>
+      
+      {/* Top section */}
+      <div className="top-panel">
+        <RoomHeader 
+          connected={connected}
+          playerName={playerName}
+          setPlayerName={setPlayerName}
+          roomId={roomId}
+          setRoomId={setRoomId}
+          handleJoinRoom={handleJoinRoom}
+          canJoinRoom={canJoinRoom}
+        />
+        <MetaInfo 
+          roomIdDisplay={roomIdDisplay}
+          gameStatusDisplay={gameStatusDisplay}
+          playerCount={playerCount}
+        />        
+      </div>
 
-        <div className="header-join">
-          <input
-            type="text"
-            placeholder="Player Name"
-            value={playerName}
-            onChange={(e) => setPlayerName(e.target.value)}
+      {/* Main game layout */}
+      <div className="game-layout">
+        
+        {/* Opponent area */}
+        <div className="opponent-area">
+          <OpponentPanel
+            opponentId={opponentId}
+            opponentCardCount={opponentCardCount}
           />
+        </div>
 
-          <input
-            type="text"
-            placeholder="Room ID"
-            value={roomId}
-            onChange={(e) => setRoomId(e.target.value)}
+        {/* Center table */}
+        <div className="table-area">
+          <div className="center-table">
+            <DiscardPile
+              topDiscardCard={topDiscardCard}
+              displayValue={topDiscardCard ? formatCardValue(topDiscardCard) : ''}
+            />
+            <TurnInfo
+              isGameInProgress={isGameInProgress}
+              isMyTurn={isMyTurn}
+              isGameFinished={isGameFinished}
+            />
+            <DrawSection
+              canAct={canAct}
+              onDrawCard={handleDrawCard}
+            />
+            <WinnerBanner
+              winner={winner}
+              didIWin={didIWin}
+            />
+            <ErrorBanner errorMessage={errorMessage} />
+          </div>
+        </div>
+        <div className="player-area">
+          <WildColorPicker
+            selectedWildCard={selectedWildCard}
+            canAct={canAct}
+            onChooseColor={handleWildColorChoice}
           />
-
-          <button onClick={handleJoinRoom} disabled={!canJoinRoom}>
-            Join Room
-          </button>
+          <PlayerHand
+            hand={hand}
+            isGameFinished={isGameFinished}
+            onCardClick={handleCardClick}
+            getCardState={getCardState}
+            formatCardValue={formatCardValue}
+          />
         </div>
       </div>
-
-      <div className="meta">
-        <div className="meta-content">
-          <p>Room ID: {roomData?.roomId ?? 'N/A'}</p>
-          <p>Game Status: {gameStatus || 'Not started'}</p>
-          <p>Players: {playerList.length}</p>
-        </div>
+      
+      <div className="bottom-panel">
+        <LeaveGameButton
+          winner={winner}
+          onLeaveGame={handleLeaveGame}
+        />
       </div>
-
-      <div className="opponent">
-        <h2>Opponent</h2>
-        {opponentId ? (
-          <div>
-            <h3>Connected</h3>
-            <h3>{`Cards: ${playerCardCounts[opponentId] ?? 0}`}</h3>
-          </div>
-        ) : (
-          <h3>Waiting for opponent...</h3>
-        )}
-      </div>
-
-      <div className="center-table">
-        <div className="discard-section">
-          <h2>Top Discard Card</h2>
-          {topDiscardCard ? (
-            <div className={`discard-card ${topDiscardCard.color}`}>
-              {formatCardValue(topDiscardCard)}
-            </div>
-          ) : (
-            <p>No discard card yet</p>
-          )}
-        </div>
-
-        <div className="turn-section">
-          <h2>Turn Info</h2>
-          <div>
-            {isGameInProgress ? (
-              currentTurn === socket.id ? (
-                <p className="your-turn">Your Turn!</p>
-              ) : (
-                <p className="opponent-turn">Opponent&apos;s Turn</p>
-              )
-            ) : (
-              <p className="game-over-turn">
-                {isGameFinished ? 'Game Over' : 'Create or join a room first.'}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {canAct && (
-          <div className="draw-section">
-            <h2>Draw Card</h2>
-            <button onClick={handleDrawCard}>Draw</button>
-          </div>
-        )}
-
-        {winner && (
-          <div className="winner-section">
-            <h2>{didIWin ? 'You Win!' : 'You Lose!'}</h2>
-          </div>
-        )}
-
-        {errorMessage && (
-          <div className="error-section">
-            <h2>{errorMessage}</h2>
-          </div>
-        )}
-      </div>
-
-      <div className="player-area">
-        {selectedWildCard && canAct && (
-          <div className="wild-picker">
-            <h2>Choose a color</h2>
-            <div className="wild-buttons">
-              <button onClick={() => handleWildColorChoice('red')}>Red</button>
-              <button onClick={() => handleWildColorChoice('blue')}>Blue</button>
-              <button onClick={() => handleWildColorChoice('green')}>Green</button>
-              <button onClick={() => handleWildColorChoice('yellow')}>Yellow</button>
-            </div>
-          </div>
-        )}
-
-        <div className="hand-section">
-          <h2>My Hand</h2>
-          <div className="hand">
-            {hand.length > 0 ? (
-              <ul className="card-list">
-                {hand.map((card, index) => (
-                  <li
-                    key={`${card.color}-${card.value}-${index}`}
-                    onClick={() => handleCardClick(card)}
-                    className={`card ${card.color} ${getCardState(card)}`}
-                  >
-                    {formatCardValue(card)}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              !isGameFinished && <p>Game has not started yet</p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {winner && (
-        <div className="reset-section">
-          <button onClick={handleLeaveGame}>Leave Game</button>
-        </div>
-      )}
     </div>
   );
 };
