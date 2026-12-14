@@ -127,6 +127,33 @@ be investigated before deployment.
 
 The server dependency audit remains outstanding.
 
+### Dependency Remediation — December 13, 2026
+
+Both server and client dependency trees were audited
+and updated using npm audit fix without the --force flag.
+
+| Audit                          | Before | After |
+| ------------------------------ | -----: | ----: |
+| Server dependencies            |      8 |     0 |
+| Client dependencies            |     15 |     0 |
+| Client production dependencies |      3 |     0 |
+
+Verification:
+
+- Server startup: Passed
+- Client startup: Passed
+- Production build: Passed
+- Gameplay regression smoke tests: 7/7 passed
+
+Vite was upgraded from 8.0.8 to 8.4.2.
+
+Both package.json files remained unchanged.
+Dependency changes were confined to the lock files.
+
+All previously reported dependency vulnerabilities
+have been resolved. Application-level security issues
+remain subject to separate investigation.
+
 ## 10. Missing Features
 
 - Reverse cards
