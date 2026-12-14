@@ -16,48 +16,48 @@ const io = new Server(server, {
 
 const port = 3002;
 
-const numPlayers = 2
+const numPlayers = 2;
 
-const VALID_COLORS = ["green", "blue", "yellow", "red"]
+const VALID_COLORS = ["green", "blue", "yellow", "red"];
 
 // roomId -> { players: [socketId1, socketId2] }
 const roomState = new Map();
 
 const createDeck = (colors, numbers, actions) => {
-  let fullDeck = []
-  for (const color of colors){
+  let fullDeck = [];
+  for (const color of colors) {
     for (const num of numbers) {
       // Add duplicates for each number card except 0
-      if (num !== "0"){
-        fullDeck.push({color: color, value: num})
+      if (num !== "0") {
+        fullDeck.push({ color: color, value: num });
       }
-      fullDeck.push({color: color, value: num})
+      fullDeck.push({ color: color, value: num });
     }
 
     // Add duplicates for each action card
-    for (const action of actions){
-      fullDeck.push({color: color, value: action})
-      fullDeck.push({color: color, value: action})
+    for (const action of actions) {
+      fullDeck.push({ color: color, value: action });
+      fullDeck.push({ color: color, value: action });
     }
   }
 
   // Add 4 wild cards
-  for (let i = 0; i < 4; i++){
-    fullDeck.push({color: "wild", value: "wild"})
+  for (let i = 0; i < 4; i++) {
+    fullDeck.push({ color: "wild", value: "wild" });
   }
-  return fullDeck
-}
+  return fullDeck;
+};
 
 // Uses Fisher-Yates shuffling algorithm
 const shuffleDeck = (deck) => {
-  let shuffledDeck = [...deck]
-  for (let i = deck.length - 1; i > 0; i--){
+  let shuffledDeck = [...deck];
+  for (let i = deck.length - 1; i > 0; i--) {
     let j = Math.floor(Math.random() * (i + 1));
-    [shuffledDeck[i], shuffledDeck[j]] = [shuffledDeck[j], shuffledDeck[i]]
+    [shuffledDeck[i], shuffledDeck[j]] = [shuffledDeck[j], shuffledDeck[i]];
   }
 
-  return shuffledDeck
-}
+  return shuffledDeck;
+};
 
 const reshuffleDeckFromDiscard = (room) => {
   // Need at least one top card + one extra card to reshuffle
@@ -65,27 +65,27 @@ const reshuffleDeckFromDiscard = (room) => {
     return false;
   }
 
-  const topCardIndex = room.discardPile.length - 1
+  const topCardIndex = room.discardPile.length - 1;
   const currentTopDiscardCard = room.discardPile[topCardIndex];
 
   // Everything except the top discard card goes back into the deck
   const restOfDiscardPile = room.discardPile
-  .slice(0, topCardIndex)
-  .map((card) => {
-    // Reset played wild cards back to normal wild cards
-    if (card.value === "wild") {
-      return {
+    .slice(0, topCardIndex)
+    .map((card) => {
+      // Reset played wild cards back to normal wild cards
+      if (card.value === "wild") {
+        return {
           color: "wild",
           value: "wild",
         };
-    }
-    return card;
-  });
-  
-  room.deck = shuffleDeck(restOfDiscardPile)
+      }
+      return card;
+    });
+
+  room.deck = shuffleDeck(restOfDiscardPile);
   room.discardPile = [currentTopDiscardCard];
-  return true
-}
+  return true;
+};
 
 io.on("connection", (socket) => {
   console.log(`User connected: ${socket.id}`);
@@ -181,13 +181,12 @@ io.on("connection", (socket) => {
     room.currentTurn = room.players[0];
     room.gameStatus = "in_progress";
 
-    const topDiscardCard =
-      room.discardPile[room.discardPile.length - 1];
+    const topDiscardCard = room.discardPile[room.discardPile.length - 1];
 
     console.log(`User ${socket.id} joined ${roomId}`);
 
     // Record card counts for each player
-    const playerCardCounts = {}
+    const playerCardCounts = {};
     for (const player_id of room.players) {
       playerCardCounts[player_id] = room.hands[player_id].length;
     }
@@ -210,7 +209,6 @@ io.on("connection", (socket) => {
       });
     }
   });
-
 
   // =====================
   // PLAY CARD
@@ -255,7 +253,7 @@ io.on("connection", (socket) => {
     // Ensure the player actually has the selected card
     const cardIndex = room.hands[playerId].findIndex(
       (card) =>
-        card.color === cardPlayed.color && card.value === cardPlayed.value
+        card.color === cardPlayed.color && card.value === cardPlayed.value,
     );
 
     if (cardIndex === -1) {
@@ -267,8 +265,7 @@ io.on("connection", (socket) => {
     }
 
     // Validate move against the current top discard card
-    const currentTopDiscardCard =
-      room.discardPile[room.discardPile.length - 1];
+    const currentTopDiscardCard = room.discardPile[room.discardPile.length - 1];
 
     const moveIsValid =
       cardPlayed.color === currentTopDiscardCard.color ||
@@ -278,8 +275,7 @@ io.on("connection", (socket) => {
     if (!moveIsValid) {
       socket.emit("action_error", {
         action: "play_card",
-        message:
-          "Invalid move. Card must match color, value, or be wild.",
+        message: "Invalid move. Card must match color, value, or be wild.",
       });
       return;
     }
@@ -307,7 +303,7 @@ io.on("connection", (socket) => {
         });
         return;
       }
-      if (!VALID_COLORS.includes(chosenColor)){
+      if (!VALID_COLORS.includes(chosenColor)) {
         socket.emit("action_error", {
           action: "play_card",
           message: "Invalid color choice for wild card.",
@@ -318,7 +314,7 @@ io.on("connection", (socket) => {
       playedDiscardCard = {
         color: chosenColor,
         value: "wild",
-        originalColor: "wild"
+        originalColor: "wild",
       };
     }
 
@@ -326,15 +322,14 @@ io.on("connection", (socket) => {
     room.hands[playerId].splice(cardIndex, 1);
     room.discardPile.push(playedDiscardCard);
 
-    const topDiscardCard =
-      room.discardPile[room.discardPile.length - 1];
+    const topDiscardCard = room.discardPile[room.discardPile.length - 1];
 
     // End the game immediately if the player has no cards left
     if (room.hands[playerId].length === 0) {
       room.winner = playerId;
       room.gameStatus = "finished";
 
-      const playerCardCounts = {}
+      const playerCardCounts = {};
       for (const player_id of room.players) {
         playerCardCounts[player_id] = room.hands[player_id].length;
       }
@@ -368,9 +363,7 @@ io.on("connection", (socket) => {
       turnSteps = 2;
     }
 
-    const currentIndex = room.players.findIndex(
-      (id) => id === playerId
-    );
+    const currentIndex = room.players.findIndex((id) => id === playerId);
 
     // Apply draw2 effect to the next player before advancing turn
     if (cardPlayed.value === "draw2") {
@@ -394,7 +387,7 @@ io.on("connection", (socket) => {
     room.currentTurn = room.players[nextIndex];
 
     // Record card counts for each player
-    const playerCardCounts = {}
+    const playerCardCounts = {};
     for (const player_id of room.players) {
       playerCardCounts[player_id] = room.hands[player_id].length;
     }
@@ -416,7 +409,6 @@ io.on("connection", (socket) => {
     });
   });
 
-
   // =====================
   // DRAW CARD
   // =====================
@@ -432,7 +424,6 @@ io.on("connection", (socket) => {
       });
       return;
     }
-
 
     // Game must be in progress first
     if (room.gameStatus !== "in_progress") {
@@ -460,34 +451,31 @@ io.on("connection", (socket) => {
     }
 
     if (room.deck.length <= 0) {
-      const reshuffled = reshuffleDeckFromDiscard(room)
+      const reshuffled = reshuffleDeckFromDiscard(room);
 
       if (!reshuffled) {
         socket.emit("action_error", {
           action: "draw_card",
           message: "Deck is empty and cannot be reshuffled",
         });
-        return; 
+        return;
       }
     }
 
     // Apply move: remove one card from the deck
-    const drawnCard = room.deck.pop()
+    const drawnCard = room.deck.pop();
     // Add it to player hand
-    room.hands[playerId].push(drawnCard)
+    room.hands[playerId].push(drawnCard);
 
     // Advance turn to next player
-    const currentIndex = room.players.findIndex(
-      (id) => id === playerId
-    );
+    const currentIndex = room.players.findIndex((id) => id === playerId);
     const nextIndex = (currentIndex + 1) % room.players.length;
     room.currentTurn = room.players[nextIndex];
 
-    const topDiscardCard =
-      room.discardPile[room.discardPile.length - 1];
+    const topDiscardCard = room.discardPile[room.discardPile.length - 1];
 
     // Record card counts for each player
-    const playerCardCounts = {}
+    const playerCardCounts = {};
     for (const player_id of room.players) {
       playerCardCounts[player_id] = room.hands[player_id].length;
     }
@@ -560,9 +548,7 @@ io.on("connection", (socket) => {
 
       const room = roomState.get(roomId);
 
-      const updatedPlayers = room.players.filter(
-        (id) => id !== socket.id
-      );
+      const updatedPlayers = room.players.filter((id) => id !== socket.id);
 
       if (updatedPlayers.length === 0) {
         roomState.delete(roomId);
@@ -577,11 +563,11 @@ io.on("connection", (socket) => {
       if (room.gameStatus === "in_progress" && updatedPlayers.length === 1) {
         room.gameStatus = "finished";
         room.winner = updatedPlayers[0];
-        room.currentTurn = null
+        room.currentTurn = null;
       }
 
       // Record card counts for each player
-      const playerCardCounts = {}
+      const playerCardCounts = {};
       for (const player_id of room.players) {
         playerCardCounts[player_id] = room.hands[player_id].length;
       }
@@ -591,10 +577,10 @@ io.on("connection", (socket) => {
         playerList: room.players,
         gameStatus: room.gameStatus,
         currentTurn: room.currentTurn,
-        topDiscardCard: 
-        room.discardPile.length > 0
-          ? room.discardPile[room.discardPile.length - 1]
-          : null,
+        topDiscardCard:
+          room.discardPile.length > 0
+            ? room.discardPile[room.discardPile.length - 1]
+            : null,
         playerCardCounts,
         winner: room.winner,
       });

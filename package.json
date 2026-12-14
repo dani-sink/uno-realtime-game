@@ -12,6 +12,8 @@
     "build:client": "npm --prefix client run build",
     "lint:client": "npm --prefix client run lint",
     "preview:client": "npm --prefix client run preview",
+    "format": "prettier --write server client/src",
+    "format:check": "prettier --check server client/src",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [
@@ -37,13 +39,13 @@
   "license": "MIT",
   "type": "commonjs",
   "dependencies": {
-    "chalk": "^5.6.2",
     "cors": "^2.8.6",
     "express": "^5.2.1",
-    "socket.io": "^4.8.3",
-    "socket.io-client": "^4.8.3"
+    "socket.io": "^4.8.3"
   },
   "devDependencies": {
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "prettier": "3.10.3",
+    "socket.io-client": "^4.8.4"
   }
 }
