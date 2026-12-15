@@ -71,7 +71,7 @@ const reshuffleDeckFromDiscard = (room) => {
   return true;
 };
 
-function createServer() {
+function createServer({ shuffleInitialDeck = shuffleDeck } = {}) {
   const app = express();
   app.use(cors());
 
@@ -160,7 +160,9 @@ function createServer() {
       const numbers = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
       const actions = ["skip", "draw2"];
 
-      const preparedDeck = shuffleDeck(createDeck(colors, numbers, actions));
+      const preparedDeck = shuffleInitialDeck(
+        createDeck(colors, numbers, actions),
+      );
       room.deck = [...preparedDeck];
 
       // Initialize hands

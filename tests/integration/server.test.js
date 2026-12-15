@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createServer } = require("../../server/createServer");
+const { startServer } = require("../helpers/server");
 
 test("Server factory returns independent instances", (t) => {
   const serverOne = createServer();
@@ -37,25 +38,11 @@ test("Independent servers listen on different ports", async (t) => {
 
   const serverOneHttpServer = serverOne.server;
 
-  const assignedPortOne = await new Promise((resolve, reject) => {
-    serverOneHttpServer.once("error", reject);
-
-    serverOneHttpServer.listen(0, "127.0.0.1", () => {
-      serverOneHttpServer.off("error", reject);
-      resolve(serverOneHttpServer.address().port);
-    });
-  });
+  const assignedPortOne = await startServer(serverOneHttpServer);
 
   const serverTwoHttpServer = serverTwo.server;
 
-  const assignedPortTwo = await new Promise((resolve, reject) => {
-    serverTwoHttpServer.once("error", reject);
-
-    serverTwoHttpServer.listen(0, "127.0.0.1", () => {
-      serverTwoHttpServer.off("error", reject);
-      resolve(serverTwoHttpServer.address().port);
-    });
-  });
+  const assignedPortTwo = await startServer(serverTwoHttpServer);
 
   assert.equal(serverOneHttpServer.listening, true);
   assert.equal(serverTwoHttpServer.listening, true);
