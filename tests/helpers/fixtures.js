@@ -1,6 +1,7 @@
 const { createServer } = require("../../server/createServer");
 const { startServer } = require("./server");
 const { connectClient, waitForEvent } = require("./socket");
+const { arrangeDeck, alternateArrays } = require("./deck");
 
 async function createTestContext(t, clientCount = 2, serverOptions = {}) {
   // Create server instance
@@ -71,4 +72,60 @@ async function startGame(clientOneSocket, clientTwoSocket, roomId) {
   };
 }
 
-module.exports = { createTestContext, joinRoom, startGame };
+async function createDeterministicTestContext(t, gameData, upcomingCards = []) {
+  // Extract the game data.
+  const { expectedHandOne, expectedHandTwo, initialDiscardCard } = gameData;
+
+  // Construct the deterministic drawing order.
+  const drawOrder = [
+    ...alternateArrays(expectedHandOne, expectedHandTwo),
+    initialDiscardCard,
+    ...upcomingCards,
+  ];
+
+  // Create and return the test context.
+  return createTestContext(t, 2, {
+    shuffleInitialDeck: (deck) => arrangeDeck(deck, drawOrder),
+  });
+}
+
+async function performGameplayAction({
+  actingSocket,
+  otherSocket,
+  action,
+  payload,
+}) {
+  // Register the acting client's shared state listener.
+  const sharedResponseOne = waitForEvent(actingSocket, "room_update");
+
+  // Register the other client's shared state listener.
+  const sharedResponseTwo = waitForEvent(otherSocket, "room_update");
+
+  // Register the acting client's private hand listener.
+  const privateResponseOne = waitForEvent(actingSocket, "hand_update");
+
+  // Emit the gameplay action.
+  actingSocket.emit(action, payload);
+
+  // Collect all three responses.
+  const [actingRoom, otherRoom, updatedHand] = await Promise.all([
+    sharedResponseOne,
+    sharedResponseTwo,
+    privateResponseOne,
+  ]);
+
+  // Return the received payloads.
+  return {
+    actingRoom,
+    otherRoom,
+    updatedHand,
+  };
+}
+
+module.exports = {
+  createTestContext,
+  createDeterministicTestContext,
+  joinRoom,
+  startGame,
+  performGameplayAction,
+};
