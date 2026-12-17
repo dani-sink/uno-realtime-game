@@ -227,6 +227,15 @@ function createServer({ shuffleInitialDeck = shuffleDeck } = {}) {
         return;
       }
 
+      // Ensure the requesting player belongs to the room.
+      if (!room.players.includes(playerId)) {
+        socket.emit("action_error", {
+          action: "play_card",
+          message: "You are not a member of this room.",
+        });
+        return;
+      }
+
       if (room.gameStatus !== "in_progress") {
         socket.emit("action_error", {
           action: "play_card",
@@ -423,6 +432,15 @@ function createServer({ shuffleInitialDeck = shuffleDeck } = {}) {
         socket.emit("action_error", {
           action: "draw_card",
           message: "Room not found.",
+        });
+        return;
+      }
+
+      // Ensure the requesting player belongs to the room.
+      if (!room.players.includes(playerId)) {
+        socket.emit("action_error", {
+          action: "draw_card",
+          message: "You are not a member of this room.",
         });
         return;
       }

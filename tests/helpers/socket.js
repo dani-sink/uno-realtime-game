@@ -55,4 +55,28 @@ function waitForEvent(socket, eventName, timeout = 2000) {
   });
 }
 
-module.exports = { waitForEvent, connectClient };
+function collectSocketEvents(t, socket, eventNames) {
+  // Initialize the event collections.
+  const events = {};
+
+  for (const eventName of eventNames) {
+    events[eventName] = [];
+
+    const listener = (payload) => {
+      events[eventName].push(payload);
+    };
+
+    // Register a listener for each event.
+    socket.on(eventName, listener);
+
+    // Register listener cleanup.
+    t.after(() => {
+      socket.off(eventName, listener);
+    });
+  }
+
+  // Return the event collections.
+  return events;
+}
+
+module.exports = { waitForEvent, connectClient, collectSocketEvents };

@@ -122,10 +122,54 @@ async function performGameplayAction({
   };
 }
 
+async function createTwoRoomTestContext(t, gameData, upcomingCards = []) {
+  // Construct the deterministic drawing order.
+  const { expectedHandOne, expectedHandTwo, initialDiscardCard } = gameData;
+
+  const drawOrder = [
+    ...alternateArrays(expectedHandOne, expectedHandTwo),
+    initialDiscardCard,
+    ...upcomingCards,
+  ];
+
+  // Create the test context with four clients.
+  const { clients } = await createTestContext(t, 4, {
+    shuffleInitialDeck: (deck) => arrangeDeck(deck, drawOrder),
+  });
+
+  const [
+    clientOneSocket,
+    clientTwoSocket,
+    clientThreeSocket,
+    clientFourSocket,
+  ] = clients;
+
+  const roomIdA = "room-a";
+  const roomIdB = "room-b";
+
+  // Initialize both games.
+  const gameA = await startGame(clientOneSocket, clientTwoSocket, roomIdA);
+  const gameB = await startGame(clientThreeSocket, clientFourSocket, roomIdB);
+
+  // Return the initialized context.
+  return {
+    clients,
+    gameA: {
+      roomId: roomIdA,
+      ...gameA,
+    },
+    gameB: {
+      roomId: roomIdB,
+      ...gameB,
+    },
+  };
+}
+
 module.exports = {
   createTestContext,
   createDeterministicTestContext,
   joinRoom,
   startGame,
   performGameplayAction,
+  createTwoRoomTestContext,
 };
