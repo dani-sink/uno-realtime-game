@@ -339,6 +339,7 @@ function createServer({ shuffleInitialDeck = shuffleDeck } = {}) {
       if (room.hands[playerId].length === 0) {
         room.winner = playerId;
         room.gameStatus = "finished";
+        room.currentTurn = null;
 
         const playerCardCounts = {};
         for (const player_id of room.players) {
@@ -578,9 +579,12 @@ function createServer({ shuffleInitialDeck = shuffleDeck } = {}) {
 
         room.players = updatedPlayers;
 
+        const gameEndedByDisconnection =
+          room.gameStatus === "in_progress" && updatedPlayers.length === 1;
+
         // If a player disconnects during an active game,
         // end the match and declare the remaining player the winner.
-        if (room.gameStatus === "in_progress" && updatedPlayers.length === 1) {
+        if (gameEndedByDisconnection) {
           room.gameStatus = "finished";
           room.winner = updatedPlayers[0];
           room.currentTurn = null;
@@ -605,7 +609,7 @@ function createServer({ shuffleInitialDeck = shuffleDeck } = {}) {
           winner: room.winner,
         });
 
-        if (room.gameStatus === "finished" && room.winner) {
+        if (gameEndedByDisconnection) {
           io.to(roomId).emit("game_end", {
             roomId,
             winner: room.winner,
