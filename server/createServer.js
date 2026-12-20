@@ -95,9 +95,11 @@ function createServer({
     // =====================
     // JOIN ROOM
     // =====================
-    socket.on("join_room", ({ roomId }) => {
+    socket.on("join_room", (payload) => {
+      const roomId = payload?.roomId;
+
       // Validate input
-      if (!roomId || !roomId.trim()) {
+      if (typeof roomId !== "string" || !roomId.trim()) {
         socket.emit("action_error", {
           action: "join_room",
           message: "Room ID is required.",
@@ -137,6 +139,24 @@ function createServer({
 
       // Case 2: Room exists
       const room = roomState.get(roomId);
+
+      // Prevent duplicate room membership
+      if (room.players.includes(socket.id)) {
+        socket.emit("action_error", {
+          action: "join_room",
+          message: "You are already a member of this room.",
+        });
+        return;
+      }
+
+      // Prevent joining a completed game
+      if (room.gameStatus === "finished") {
+        socket.emit("action_error", {
+          action: "join_room",
+          message: `Room ${roomId} is already finished.`,
+        });
+        return;
+      }
 
       // Prevent overfilling room
       if (room.players.length >= numPlayers) {
