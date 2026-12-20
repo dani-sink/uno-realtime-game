@@ -43,7 +43,7 @@ const shuffleDeck = (deck) => {
   return shuffledDeck;
 };
 
-const reshuffleDeckFromDiscard = (room) => {
+const reshuffleDeckFromDiscard = (room, shuffleRecycledDeck) => {
   // Need at least one top card + one extra card to reshuffle
   if (room.discardPile.length <= 1) {
     return false;
@@ -66,12 +66,15 @@ const reshuffleDeckFromDiscard = (room) => {
       return card;
     });
 
-  room.deck = shuffleDeck(restOfDiscardPile);
+  room.deck = [...shuffleRecycledDeck(restOfDiscardPile), ...room.deck];
   room.discardPile = [currentTopDiscardCard];
   return true;
 };
 
-function createServer({ shuffleInitialDeck = shuffleDeck } = {}) {
+function createServer({
+  shuffleInitialDeck = shuffleDeck,
+  shuffleRecycledDeck = shuffleDeck,
+} = {}) {
   const app = express();
   app.use(cors());
 
@@ -291,17 +294,21 @@ function createServer({ shuffleInitialDeck = shuffleDeck } = {}) {
         return;
       }
 
-      // draw2 requires at least two cards remaining in the deck
+      // Validate draw2 card availability before mutating the piles
       if (cardPlayed.value === "draw2" && room.deck.length < 2) {
-        const reshuffled = reshuffleDeckFromDiscard(room);
+        const recyclableCardCount = Math.max(0, room.discardPile.length - 1);
 
-        if (!reshuffled || room.deck.length < 2) {
+        const availableCardCount = room.deck.length + recyclableCardCount;
+
+        if (availableCardCount < 2) {
           socket.emit("action_error", {
             action: "play_card",
             message: "Not enough cards left in the deck for draw2.",
           });
           return;
         }
+
+        reshuffleDeckFromDiscard(room, shuffleRecycledDeck);
       }
 
       let playedDiscardCard = cardPlayed;
@@ -472,7 +479,7 @@ function createServer({ shuffleInitialDeck = shuffleDeck } = {}) {
       }
 
       if (room.deck.length <= 0) {
-        const reshuffled = reshuffleDeckFromDiscard(room);
+        const reshuffled = reshuffleDeckFromDiscard(room, shuffleRecycledDeck);
 
         if (!reshuffled) {
           socket.emit("action_error", {

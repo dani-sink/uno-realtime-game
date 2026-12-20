@@ -72,7 +72,12 @@ async function startGame(clientOneSocket, clientTwoSocket, roomId) {
   };
 }
 
-async function createDeterministicTestContext(t, gameData, upcomingCards = []) {
+async function createDeterministicTestContext(
+  t,
+  gameData,
+  upcomingCards = [],
+  serverOptions = {},
+) {
   // Extract the game data.
   const { expectedHandOne, expectedHandTwo, initialDiscardCard } = gameData;
 
@@ -85,6 +90,7 @@ async function createDeterministicTestContext(t, gameData, upcomingCards = []) {
 
   // Create and return the test context.
   return createTestContext(t, 2, {
+    ...serverOptions,
     shuffleInitialDeck: (deck) => arrangeDeck(deck, drawOrder),
   });
 }
