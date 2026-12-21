@@ -282,6 +282,8 @@ const RoomPage = () => {
           <OpponentPanel
             opponentId={opponentId}
             opponentCardCount={opponentCardCount}
+            isInRoom={isInRoom}
+            isGameFinished={isGameFinished}
           />
         </div>
 

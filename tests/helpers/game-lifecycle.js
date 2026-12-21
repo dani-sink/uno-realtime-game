@@ -2,9 +2,12 @@ const assert = require("node:assert/strict");
 
 const {
   createDeterministicTestContext,
+  createTestContext,
   startGame,
   performGameplayAction,
 } = require("./fixtures");
+
+const { arrangeDeck, alternateArrays } = require("./deck");
 
 const { waitForEvent } = require("./socket");
 
@@ -29,7 +32,15 @@ async function disconnectAndWait(serverInstance, clientSocket) {
   await disconnectResponse;
 }
 
-async function completeNumberCardGame(t) {
+async function prepareFinalCardGame(
+  t,
+  finalCard = { color: "red", value: "7" },
+  { deckMode = "full", shuffleRecycledDeck = (deck) => [...deck] } = {},
+) {
+  assert.ok(
+    ["full", "empty-before-final", "empty-after-deal"].includes(deckMode),
+    `Unsupported deck mode: ${deckMode}`,
+  );
   // Prepare deterministic game data
   const gameData = createDefaultGameData();
 
@@ -40,7 +51,7 @@ async function completeNumberCardGame(t) {
     { color: "red", value: "4" },
     { color: "red", value: "5" },
     { color: "red", value: "6" },
-    { color: "red", value: "7" },
+    { ...finalCard },
   ];
 
   gameData.initialDiscardCard = {
@@ -48,21 +59,38 @@ async function completeNumberCardGame(t) {
     value: "0",
   };
 
-  const expectedDrawnCards = [
-    { color: "blue", value: "0" },
-    { color: "yellow", value: "9" },
-    { color: "green", value: "0" },
-    { color: "yellow", value: "0" },
-    { color: "blue", value: "1" },
-    { color: "green", value: "1" },
-  ];
+  const expectedDrawnCards =
+    deckMode === "empty-after-deal"
+      ? [gameData.initialDiscardCard, ...gameData.expectedHandOne.slice(0, -2)]
+      : [
+          { color: "blue", value: "0" },
+          { color: "yellow", value: "9" },
+          { color: "green", value: "0" },
+          { color: "yellow", value: "0" },
+          { color: "blue", value: "1" },
+          { color: "green", value: "1" },
+        ];
 
   // Initialize the game
-  const { clients } = await createDeterministicTestContext(
-    t,
-    gameData,
-    expectedDrawnCards,
-  );
+  const upcomingCards =
+    deckMode === "empty-after-deal" ? [] : expectedDrawnCards;
+
+  const drawOrder = [
+    ...alternateArrays(gameData.expectedHandOne, gameData.expectedHandTwo),
+    gameData.initialDiscardCard,
+    ...upcomingCards,
+  ];
+
+  const { clients } =
+    deckMode === "full"
+      ? await createDeterministicTestContext(t, gameData, expectedDrawnCards, {
+          shuffleRecycledDeck,
+        })
+      : await createTestContext(t, 2, {
+          shuffleInitialDeck: (deck) =>
+            arrangeDeck(deck, drawOrder).slice(-drawOrder.length),
+          shuffleRecycledDeck,
+        });
 
   const [clientOneSocket, clientTwoSocket] = clients;
   const roomId = "room-1";
@@ -88,6 +116,10 @@ async function completeNumberCardGame(t) {
   const initialHandSizeTwo = gameData.expectedHandTwo.length;
 
   const roundsBeforeVictory = initialHandSizeOne - 1;
+
+  let roomBeforeFinalCard = room;
+  let handOneBeforeFinalCard = handOne;
+  let handTwoBeforeFinalCard = handTwo;
 
   for (let i = 0; i < roundsBeforeVictory; i++) {
     const cardToPlay = gameData.expectedHandOne[i];
@@ -170,24 +202,47 @@ async function completeNumberCardGame(t) {
     );
 
     assert.deepEqual(handAfterDraw.drawnCards, [expectedDrawnCard]);
+
+    roomBeforeFinalCard = roomAfterDrawOne;
+    handOneBeforeFinalCard = handAfterPlay;
+    handTwoBeforeFinalCard = handAfterDraw;
   }
 
-  // Play the final card
-  const finalCard = gameData.expectedHandOne.at(-1);
+  return {
+    gameData,
+    expectedDrawnCards,
+    clientOneSocket,
+    clientTwoSocket,
+    roomId,
+    finalCard,
+    roomBeforeFinalCard,
+    handOneBeforeFinalCard,
+    handTwoBeforeFinalCard,
+  };
+}
+
+async function playFinalCard(preparedGame, { chosenColor } = {}) {
+  const { clientOneSocket, clientTwoSocket, roomId, finalCard } = preparedGame;
 
   const gameEndResponseOne = waitForEvent(clientOneSocket, "game_end");
 
   const gameEndResponseTwo = waitForEvent(clientTwoSocket, "game_end");
+
+  const payload = {
+    roomId,
+    cardPlayed: finalCard,
+  };
+
+  if (chosenColor !== undefined) {
+    payload.chosenColor = chosenColor;
+  }
 
   const [finalAction, gameEndOne, gameEndTwo] = await Promise.all([
     performGameplayAction({
       actingSocket: clientOneSocket,
       otherSocket: clientTwoSocket,
       action: "play_card",
-      payload: {
-        roomId,
-        cardPlayed: finalCard,
-      },
+      payload,
     }),
     gameEndResponseOne,
     gameEndResponseTwo,
@@ -199,14 +254,7 @@ async function completeNumberCardGame(t) {
     updatedHand: finalHandOne,
   } = finalAction;
 
-  // Return the final game responses
   return {
-    gameData,
-    expectedDrawnCards,
-    clientOneSocket,
-    clientTwoSocket,
-    roomId,
-    finalCard,
     finalRoomOne,
     finalRoomTwo,
     finalHandOne,
@@ -215,7 +263,19 @@ async function completeNumberCardGame(t) {
   };
 }
 
+async function completeNumberCardGame(t) {
+  const preparedGame = await prepareFinalCardGame(t);
+  const completion = await playFinalCard(preparedGame);
+
+  return {
+    ...preparedGame,
+    ...completion,
+  };
+}
+
 module.exports = {
   disconnectAndWait,
+  prepareFinalCardGame,
+  playFinalCard,
   completeNumberCardGame,
 };

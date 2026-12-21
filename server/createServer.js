@@ -373,7 +373,20 @@ function createServer({
     // =====================
     // PLAY CARD
     // =====================
-    socket.on("play_card", ({ roomId, cardPlayed, chosenColor }) => {
+    socket.on("play_card", (payload) => {
+      const roomId = payload?.roomId;
+      const cardPlayed = payload?.cardPlayed;
+      const chosenColor = payload?.chosenColor;
+
+      // Validate room ID
+      if (typeof roomId !== "string" || !roomId.trim()) {
+        socket.emit("action_error", {
+          action: "play_card",
+          message: "Room ID is required.",
+        });
+        return;
+      }
+
       const playerId = socket.id;
       const room = roomState.get(roomId);
 
@@ -419,6 +432,23 @@ function createServer({
         return;
       }
 
+      // Validate the submitted card structure
+      if (
+        !cardPlayed ||
+        typeof cardPlayed !== "object" ||
+        Array.isArray(cardPlayed) ||
+        typeof cardPlayed.color !== "string" ||
+        !cardPlayed.color.trim() ||
+        typeof cardPlayed.value !== "string" ||
+        !cardPlayed.value.trim()
+      ) {
+        socket.emit("action_error", {
+          action: "play_card",
+          message: "Invalid card payload.",
+        });
+        return;
+      }
+
       // Ensure the player actually has the selected card
       const cardIndex = room.hands[playerId].findIndex(
         (card) =>
@@ -433,14 +463,17 @@ function createServer({
         return;
       }
 
+      // Retrieve the authoritative card from the player's hand
+      const selectedCard = room.hands[playerId][cardIndex];
+
       // Validate move against the current top discard card
       const currentTopDiscardCard =
         room.discardPile[room.discardPile.length - 1];
 
       const moveIsValid =
-        cardPlayed.color === currentTopDiscardCard.color ||
-        cardPlayed.value === currentTopDiscardCard.value ||
-        cardPlayed.color === "wild";
+        selectedCard.color === currentTopDiscardCard.color ||
+        selectedCard.value === currentTopDiscardCard.value ||
+        selectedCard.color === "wild";
 
       if (!moveIsValid) {
         socket.emit("action_error", {
@@ -450,8 +483,15 @@ function createServer({
         return;
       }
 
-      // Validate draw2 card availability before mutating the piles
-      if (cardPlayed.value === "draw2" && room.deck.length < 2) {
+      // Determine whether this valid move will end the game
+      const isFinalCard = room.hands[playerId].length === 1;
+
+      // Validate draw2 availability only if the game will continue
+      if (
+        !isFinalCard &&
+        selectedCard.value === "draw2" &&
+        room.deck.length < 2
+      ) {
         const recyclableCardCount = Math.max(0, room.discardPile.length - 1);
 
         const availableCardCount = room.deck.length + recyclableCardCount;
@@ -467,9 +507,9 @@ function createServer({
         reshuffleDeckFromDiscard(room, shuffleRecycledDeck);
       }
 
-      let playedDiscardCard = cardPlayed;
+      let playedDiscardCard = selectedCard;
 
-      if (cardPlayed.color === "wild") {
+      if (selectedCard.color === "wild") {
         if (!chosenColor) {
           socket.emit("action_error", {
             action: "play_card",
@@ -534,14 +574,14 @@ function createServer({
 
       // Determine how many turn positions to advance
       let turnSteps = 1;
-      if (cardPlayed.value === "skip" || cardPlayed.value === "draw2") {
+      if (selectedCard.value === "skip" || selectedCard.value === "draw2") {
         turnSteps = 2;
       }
 
       const currentIndex = room.players.findIndex((id) => id === playerId);
 
       // Apply draw2 effect to the next player before advancing turn
-      if (cardPlayed.value === "draw2") {
+      if (selectedCard.value === "draw2") {
         const targetPlayerIndex = (currentIndex + 1) % room.players.length;
         const targetPlayerId = room.players[targetPlayerIndex];
 
@@ -587,7 +627,18 @@ function createServer({
     // =====================
     // DRAW CARD
     // =====================
-    socket.on("draw_card", ({ roomId }) => {
+    socket.on("draw_card", (payload) => {
+      const roomId = payload?.roomId;
+
+      // Validate room ID
+      if (typeof roomId !== "string" || !roomId.trim()) {
+        socket.emit("action_error", {
+          action: "draw_card",
+          message: "Room ID is required.",
+        });
+        return;
+      }
+
       const playerId = socket.id;
       const room = roomState.get(roomId);
 
