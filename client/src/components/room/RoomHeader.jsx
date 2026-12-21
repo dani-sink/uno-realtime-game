@@ -8,6 +8,7 @@ const RoomHeader = ({
   setRoomId,
   handleJoinRoom,
   canJoinRoom,
+  isJoiningRoom,
 }) => {
   return (
     <div className="header">
@@ -30,7 +31,7 @@ const RoomHeader = ({
         />
 
         <button onClick={handleJoinRoom} disabled={!canJoinRoom}>
-          Join Room
+          {isJoiningRoom ? "Joining..." : "Join Room"}
         </button>
       </div>
     </div>

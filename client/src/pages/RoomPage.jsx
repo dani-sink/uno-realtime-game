@@ -17,8 +17,8 @@ const RoomPage = () => {
   // =========================
   // CONNECTION / INPUT STATE
   // =========================
-  const [connected, setConnected] = useState(false);
-  const [roomId, setRoomId] = useState("room-1");
+  const [connected, setConnected] = useState(socket.connected);
+  const [roomIdInput, setRoomIdInput] = useState("room-1");
   const [playerName, setPlayerName] = useState("");
 
   // =========================
@@ -34,7 +34,17 @@ const RoomPage = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [selectedWildCard, setSelectedWildCard] = useState(null);
 
+  const [pendingRoomAction, setPendingRoomAction] = useState(null);
+
   useEffect(() => {
+    const resetGameState = () => {
+      setRoomData(null);
+      setHand([]);
+      setWinner(null);
+      setSelectedWildCard(null);
+      setErrorMessage("");
+    };
+
     const onConnect = () => {
       setConnected(true);
       console.log("Connected:", socket.id);
@@ -42,13 +52,21 @@ const RoomPage = () => {
 
     const onDisconnect = () => {
       setConnected(false);
+      resetGameState();
+      setPendingRoomAction(null);
+
       console.log("Disconnected");
     };
 
     const onRoomUpdate = (nextRoomData) => {
       console.log("Received room data:", nextRoomData);
+
       setRoomData(nextRoomData);
       setErrorMessage("");
+
+      setPendingRoomAction((pendingAction) =>
+        pendingAction === "join_room" ? null : pendingAction,
+      );
 
       if (nextRoomData?.gameStatus !== "in_progress") {
         setSelectedWildCard(null);
@@ -67,8 +85,19 @@ const RoomPage = () => {
       setSelectedWildCard(null);
     };
 
-    const onActionError = ({ message }) => {
+    const onRoomLeft = (roomLeftData) => {
+      console.log("Left room:", roomLeftData.roomId);
+
+      resetGameState();
+      setPendingRoomAction(null);
+    };
+
+    const onActionError = ({ action, message }) => {
       setErrorMessage(message);
+
+      setPendingRoomAction((pendingAction) =>
+        pendingAction === action ? null : pendingAction,
+      );
     };
 
     socket.on("connect", onConnect);
@@ -77,6 +106,7 @@ const RoomPage = () => {
     socket.on("hand_update", onHandUpdate);
     socket.on("game_end", onGameEnd);
     socket.on("action_error", onActionError);
+    socket.on("room_left", onRoomLeft);
 
     return () => {
       socket.off("connect", onConnect);
@@ -85,12 +115,15 @@ const RoomPage = () => {
       socket.off("hand_update", onHandUpdate);
       socket.off("game_end", onGameEnd);
       socket.off("action_error", onActionError);
+      socket.off("room_left", onRoomLeft);
     };
   }, []);
 
   // =========================
   // DERIVED STATE
   // =========================
+  const activeRoomId = roomData?.roomId ?? null;
+  const isInRoom = activeRoomId !== null;
   const gameStatus = roomData?.gameStatus ?? "";
   const currentTurn = roomData?.currentTurn ?? null;
   const topDiscardCard = roomData?.topDiscardCard ?? null;
@@ -101,12 +134,27 @@ const RoomPage = () => {
   const isGameInProgress = gameStatus === "in_progress";
   const isGameFinished = gameStatus === "finished" || !!winner;
   const opponentId = playerList.find((pid) => pid !== socket.id) ?? null;
+  const isRoomActionPending = pendingRoomAction !== null;
+  const isJoiningRoom = pendingRoomAction === "join_room";
+  const isLeavingRoom = pendingRoomAction === "leave_room";
 
-  const canAct = connected && isGameInProgress && isMyTurn && !isGameFinished;
+  const canAct =
+    connected &&
+    isInRoom &&
+    !isRoomActionPending &&
+    isGameInProgress &&
+    isMyTurn &&
+    !isGameFinished;
   const didIWin = winner === socket.id;
-  const canJoinRoom = connected && roomId.trim() && playerName.trim();
+  const canJoinRoom =
+    connected &&
+    !isInRoom &&
+    !isRoomActionPending &&
+    Boolean(roomIdInput.trim()) &&
+    Boolean(playerName.trim());
+  const canLeaveRoom = connected && isInRoom && !isRoomActionPending;
 
-  const roomIdDisplay = roomData?.roomId ?? "N/A";
+  const roomIdDisplay = activeRoomId ?? "N/A";
   const gameStatusDisplay = gameStatus || "Not started";
   const playerCount = playerList.length;
   const opponentCardCount = playerCardCounts[opponentId] ?? 0;
@@ -142,15 +190,13 @@ const RoomPage = () => {
   // ACTION HANDLERS
   // =========================
   const handleJoinRoom = () => {
-    if (!canJoinRoom) return;
+    if (!canJoinRoom || !socket.connected) return;
 
     setErrorMessage("");
-    setWinner(null);
-    setSelectedWildCard(null);
-    setHand([]);
+    setPendingRoomAction("join_room");
 
     socket.emit("join_room", {
-      roomId,
+      roomId: roomIdInput,
       playerName,
     });
   };
@@ -167,7 +213,7 @@ const RoomPage = () => {
     }
 
     socket.emit("play_card", {
-      roomId,
+      roomId: activeRoomId,
       cardPlayed: card,
     });
   };
@@ -178,7 +224,7 @@ const RoomPage = () => {
     setErrorMessage("");
 
     socket.emit("play_card", {
-      roomId,
+      roomId: activeRoomId,
       cardPlayed: selectedWildCard,
       chosenColor,
     });
@@ -192,15 +238,20 @@ const RoomPage = () => {
     setErrorMessage("");
     setSelectedWildCard(null);
 
-    socket.emit("draw_card", { roomId });
+    socket.emit("draw_card", {
+      roomId: activeRoomId,
+    });
   };
 
   const handleLeaveGame = () => {
-    setRoomData(null);
-    setHand([]);
-    setWinner(null);
-    setSelectedWildCard(null);
+    if (!canLeaveRoom || !socket.connected) return;
+
     setErrorMessage("");
+    setPendingRoomAction("leave_room");
+
+    socket.emit("leave_room", {
+      roomId: activeRoomId,
+    });
   };
 
   return (
@@ -211,10 +262,11 @@ const RoomPage = () => {
           connected={connected}
           playerName={playerName}
           setPlayerName={setPlayerName}
-          roomId={roomId}
-          setRoomId={setRoomId}
+          roomId={roomIdInput}
+          setRoomId={setRoomIdInput}
           handleJoinRoom={handleJoinRoom}
           canJoinRoom={canJoinRoom}
+          isJoiningRoom={isJoiningRoom}
         />
         <MetaInfo
           roomIdDisplay={roomIdDisplay}
@@ -269,7 +321,12 @@ const RoomPage = () => {
       </div>
 
       <div className="bottom-panel">
-        <LeaveGameButton winner={winner} onLeaveGame={handleLeaveGame} />
+        <LeaveGameButton
+          isInRoom={isInRoom}
+          canLeaveRoom={canLeaveRoom}
+          isLeavingRoom={isLeavingRoom}
+          onLeaveGame={handleLeaveGame}
+        />
       </div>
     </div>
   );
