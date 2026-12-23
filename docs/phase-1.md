@@ -51,6 +51,10 @@ roomId -> { players: [] }
 
 ---
 
+> **Historical note:** The messaging events documented below were
+> implemented during Phase 1 and subsequently removed during repository
+> stabilization. They are no longer supported by the current application.
+
 ### Event Flow
 
 #### Client → Server

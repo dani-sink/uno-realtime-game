@@ -733,47 +733,6 @@ function createServer({
       });
     });
 
-    // =====================
-    // SEND MESSAGE
-    // =====================
-    socket.on("send_message", ({ roomId, message }) => {
-      const room = roomState.get(roomId);
-
-      // Validate message sending conditions
-      if (!room) {
-        socket.emit("action_error", {
-          action: "send_message",
-          message: "Room not found.",
-        });
-        return;
-      }
-
-      if (!message || !message.trim()) {
-        socket.emit("action_error", {
-          action: "send_message",
-          message: "Message cannot be empty.",
-        });
-        return;
-      }
-
-      if (!room.players.includes(socket.id)) {
-        socket.emit("action_error", {
-          action: "send_message",
-          message: "You are not in this room.",
-        });
-        return;
-      }
-
-      console.log(`User ${socket.id} sent: ${message} in ${roomId}`);
-
-      // Broadcast message to all users in the room
-      io.to(getGameRoomKey(roomId)).emit("receive_message", {
-        roomId,
-        message,
-        senderId: socket.id,
-      });
-    });
-
     socket.on("disconnecting", () => {
       console.log(`User disconnecting: ${socket.id}`);
 

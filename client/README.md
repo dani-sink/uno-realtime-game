@@ -1,5 +1,11 @@
 # Real-Time Multiplayer Uno Game
 
+> **Historical documentation:** This document records earlier development
+> phases of the project. The experimental room messaging functionality
+> (`send_message` and `receive_message`) was subsequently removed during
+> repository stabilization because it was unused by the frontend.
+> In-game chat is not currently supported.
+
 ## Overview
 
 Short description of the project
@@ -426,9 +432,10 @@ return true;
 
 ---
 
-## 💬 Messaging System
+## 💬 Messaging System (Historical)
 
-Players can send messages within a room:
+During this development phase, the server supported messages
+within a room. This functionality has since been removed.
 
 socket.on("send_message", ...)
 

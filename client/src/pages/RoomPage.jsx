@@ -297,6 +297,7 @@ const RoomPage = () => {
               }
             />
             <TurnInfo
+              isInRoom={isInRoom}
               isGameInProgress={isGameInProgress}
               isMyTurn={isMyTurn}
               isGameFinished={isGameFinished}
