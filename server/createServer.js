@@ -2,12 +2,8 @@ const express = require("express");
 const http = require("http");
 const cors = require("cors");
 const { Server } = require("socket.io");
-const {
-  createDeck,
-  shuffleDeck,
-  reshuffleDeckFromDiscard,
-} = require("./game/deck");
-const { getTopDiscardCard } = require("./game/gameState");
+const { shuffleDeck, reshuffleDeckFromDiscard } = require("./game/deck");
+const { getTopDiscardCard, initializeGame } = require("./game/gameState");
 const { buildRoomSummary, buildGameRoomUpdate } = require("./socket/payloads");
 const {
   getGameRoomKey,
@@ -200,36 +196,8 @@ function createServer({
       socket.join(getGameRoomKey(roomId));
       socket.data.gameRoomId = roomId;
 
-      // =====================
-      // GAME SETUP
-      // =====================
-
-      // Create and shuffle deck
-      const colors = ["red", "blue", "yellow", "green"];
-      const numbers = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
-      const actions = ["skip", "draw2"];
-
-      const preparedDeck = shuffleInitialDeck(
-        createDeck(colors, numbers, actions),
-      );
-      room.deck = [...preparedDeck];
-
-      // Initialize hands
-      for (const playerId of room.players) {
-        room.hands[playerId] = [];
-      }
-
-      // Deal 7 cards to each player (round-robin)
-      for (let i = 0; i < 7; i++) {
-        for (const playerId of room.players) {
-          room.hands[playerId].push(room.deck.pop());
-        }
-      }
-
-      // Initialize discard pile and turn
-      room.discardPile.push(room.deck.pop());
-      room.currentTurn = room.players[0];
-      room.gameStatus = "in_progress";
+      // Initialize game
+      initializeGame(room, shuffleInitialDeck);
 
       console.log(`User ${socket.id} joined ${roomId}`);
 
