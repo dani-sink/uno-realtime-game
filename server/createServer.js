@@ -17,6 +17,12 @@ const {
   getGameplayValidationError,
   isValidCardPayload,
 } = require("./socket/validation");
+const {
+  createRoom,
+  getRoomAdmissionError,
+  prepareRoomDeparture,
+  applyRoomDeparture,
+} = require("./rooms/roomManager");
 
 const numPlayers = 2;
 
@@ -41,19 +47,19 @@ function createServer({
   const roomState = new Map();
 
   function removePlayerFromRoom(socket, roomId) {
-    // Validate membership
     const room = roomState.get(roomId);
 
-    if (
-      !room ||
-      socket.data.gameRoomId !== roomId ||
-      !room.players.includes(socket.id)
-    ) {
+    // Prepare and validate departure
+    const departure = prepareRoomDeparture({
+      room,
+      roomId,
+      playerId: socket.id,
+      currentRoomId: socket.data.gameRoomId,
+    });
+
+    if (departure === null) {
       return false;
     }
-
-    // Remove the player
-    const updatedPlayers = room.players.filter((id) => id !== socket.id);
 
     // Remove Socket.IO room membership
     socket.leave(getGameRoomKey(roomId));
@@ -61,26 +67,15 @@ function createServer({
     // Clear tracked membership
     socket.data.gameRoomId = null;
 
-    // Delete empty room if necessary
-    if (updatedPlayers.length === 0) {
-      roomState.delete(roomId);
+    // Apply room state changes
+    const { roomDeleted, gameEndedByDeparture } = applyRoomDeparture(
+      roomState,
+      departure,
+    );
+
+    if (roomDeleted) {
       console.log(`Room ${roomId} deleted`);
       return true;
-    }
-
-    // Update remaining players
-    room.players = updatedPlayers;
-
-    // Determine whether the game ends
-    const gameEndedByDeparture =
-      room.gameStatus === "in_progress" && updatedPlayers.length === 1;
-
-    // If a player leaves during an active game,
-    // declare the remaining player the winner.
-    if (gameEndedByDeparture) {
-      room.gameStatus = "finished";
-      room.winner = updatedPlayers[0];
-      room.currentTurn = null;
     }
 
     // Broadcast updated game state
@@ -120,77 +115,45 @@ function createServer({
         return;
       }
 
-      // Prevent simultaneous membership in multiple game rooms
-      if (
-        socket.data.gameRoomId !== null &&
-        socket.data.gameRoomId !== roomId
-      ) {
-        sendActionError(
-          socket,
-          "join_room",
-          "Leave your current room before joining another room.",
-        );
+      const room = roomState.get(roomId);
+
+      // Validate room admission
+      const admissionError = getRoomAdmissionError({
+        room,
+        roomId,
+        playerId: socket.id,
+        currentRoomId: socket.data.gameRoomId,
+        maxPlayers: numPlayers,
+      });
+
+      if (admissionError !== null) {
+        if (admissionError.code === "ROOM_FULL") {
+          console.log(`${roomId} is full: ${room.players}`);
+        }
+
+        sendActionError(socket, "join_room", admissionError.message);
         return;
       }
 
       // Case 1: Room does not exist → create it
       if (!roomState.has(roomId)) {
-        roomState.set(roomId, {
-          players: [socket.id],
-          deck: [],
-          hands: {},
-          discardPile: [],
-          currentTurn: null,
-          gameStatus: "waiting",
-          winner: null,
-        });
+        const newRoom = createRoom(socket.id);
+        roomState.set(roomId, newRoom);
 
         socket.join(getGameRoomKey(roomId));
         socket.data.gameRoomId = roomId;
 
         console.log(`User ${socket.id} joined ${roomId}`);
 
-        const room = roomState.get(roomId);
-        room.currentTurn = socket.id;
+        newRoom.currentTurn = socket.id;
 
         // Notify room that a player joined (waiting state)
-        broadcastRoomUpdate(io, roomId, buildRoomSummary(roomId, room));
+        broadcastRoomUpdate(io, roomId, buildRoomSummary(roomId, newRoom));
 
         return;
       }
 
-      // Case 2: Room exists
-      const room = roomState.get(roomId);
-
-      // Prevent duplicate room membership
-      if (room.players.includes(socket.id)) {
-        sendActionError(
-          socket,
-          "join_room",
-          "You are already a member of this room.",
-        );
-        return;
-      }
-
-      // Prevent joining a completed game
-      if (room.gameStatus === "finished") {
-        sendActionError(
-          socket,
-          "join_room",
-          `Room ${roomId} is already finished.`,
-        );
-        return;
-      }
-
-      // Prevent overfilling room
-      if (room.players.length >= numPlayers) {
-        console.log(`${roomId} is full: ${room.players}`);
-
-        sendActionError(socket, "join_room", `Room ${roomId} is full.`);
-        return;
-      }
-
-      // Second player joins → start game setup
+      // Case 2: Second player joins → start game setup
       room.players.push(socket.id);
       room.gameStatus = "starting";
       socket.join(getGameRoomKey(roomId));
