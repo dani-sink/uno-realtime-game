@@ -14,7 +14,13 @@ const {
   broadcastRoomUpdate,
   sendHandUpdate,
   broadcastGameEnd,
+  sendActionError,
 } = require("./socket/broadcasts");
+const {
+  isValidRoomId,
+  getGameplayValidationError,
+  isValidCardPayload,
+} = require("./socket/validation");
 
 const numPlayers = 2;
 
@@ -113,11 +119,8 @@ function createServer({
       const roomId = payload?.roomId;
 
       // Validate input
-      if (typeof roomId !== "string" || !roomId.trim()) {
-        socket.emit("action_error", {
-          action: "join_room",
-          message: "Room ID is required.",
-        });
+      if (!isValidRoomId(roomId)) {
+        sendActionError(socket, "join_room", "Room ID is required.");
         return;
       }
 
@@ -126,10 +129,11 @@ function createServer({
         socket.data.gameRoomId !== null &&
         socket.data.gameRoomId !== roomId
       ) {
-        socket.emit("action_error", {
-          action: "join_room",
-          message: "Leave your current room before joining another room.",
-        });
+        sendActionError(
+          socket,
+          "join_room",
+          "Leave your current room before joining another room.",
+        );
         return;
       }
 
@@ -164,19 +168,21 @@ function createServer({
 
       // Prevent duplicate room membership
       if (room.players.includes(socket.id)) {
-        socket.emit("action_error", {
-          action: "join_room",
-          message: "You are already a member of this room.",
-        });
+        sendActionError(
+          socket,
+          "join_room",
+          "You are already a member of this room.",
+        );
         return;
       }
 
       // Prevent joining a completed game
       if (room.gameStatus === "finished") {
-        socket.emit("action_error", {
-          action: "join_room",
-          message: `Room ${roomId} is already finished.`,
-        });
+        sendActionError(
+          socket,
+          "join_room",
+          `Room ${roomId} is already finished.`,
+        );
         return;
       }
 
@@ -184,10 +190,7 @@ function createServer({
       if (room.players.length >= numPlayers) {
         console.log(`${roomId} is full: ${room.players}`);
 
-        socket.emit("action_error", {
-          action: "join_room",
-          message: `Room ${roomId} is full.`,
-        });
+        sendActionError(socket, "join_room", `Room ${roomId} is full.`);
         return;
       }
 
@@ -246,20 +249,14 @@ function createServer({
       const roomId = payload?.roomId;
 
       // Validate input
-      if (typeof roomId !== "string" || !roomId.trim()) {
-        socket.emit("action_error", {
-          action: "leave_room",
-          message: "Room ID is required.",
-        });
+      if (!isValidRoomId(roomId)) {
+        sendActionError(socket, "leave_room", "Room ID is required.");
         return;
       }
 
       // Validate room existence
       if (!roomState.has(roomId)) {
-        socket.emit("action_error", {
-          action: "leave_room",
-          message: "Room not found.",
-        });
+        sendActionError(socket, "leave_room", "Room not found.");
         return;
       }
 
@@ -267,10 +264,11 @@ function createServer({
       const removed = removePlayerFromRoom(socket, roomId);
 
       if (!removed) {
-        socket.emit("action_error", {
-          action: "leave_room",
-          message: "You are not a member of this room.",
-        });
+        sendActionError(
+          socket,
+          "leave_room",
+          "You are not a member of this room.",
+        );
         return;
       }
 
@@ -289,73 +287,24 @@ function createServer({
       const chosenColor = payload?.chosenColor;
 
       // Validate room ID
-      if (typeof roomId !== "string" || !roomId.trim()) {
-        socket.emit("action_error", {
-          action: "play_card",
-          message: "Room ID is required.",
-        });
+      if (!isValidRoomId(roomId)) {
+        sendActionError(socket, "play_card", "Room ID is required.");
         return;
       }
 
       const playerId = socket.id;
       const room = roomState.get(roomId);
 
-      // Validate room and game state
-      if (!room) {
-        socket.emit("action_error", {
-          action: "play_card",
-          message: "Room not found.",
-        });
-        return;
-      }
+      const validationError = getGameplayValidationError(room, playerId);
 
-      // Ensure the requesting player belongs to the room.
-      if (!room.players.includes(playerId)) {
-        socket.emit("action_error", {
-          action: "play_card",
-          message: "You are not a member of this room.",
-        });
-        return;
-      }
-
-      if (room.gameStatus !== "in_progress") {
-        socket.emit("action_error", {
-          action: "play_card",
-          message: "Game is not active.",
-        });
-        return;
-      }
-
-      if (room.currentTurn !== playerId) {
-        socket.emit("action_error", {
-          action: "play_card",
-          message: "It is not your turn.",
-        });
-        return;
-      }
-
-      if (!room.hands[playerId]) {
-        socket.emit("action_error", {
-          action: "play_card",
-          message: "Player hand not found.",
-        });
+      if (validationError !== null) {
+        sendActionError(socket, "play_card", validationError);
         return;
       }
 
       // Validate the submitted card structure
-      if (
-        !cardPlayed ||
-        typeof cardPlayed !== "object" ||
-        Array.isArray(cardPlayed) ||
-        typeof cardPlayed.color !== "string" ||
-        !cardPlayed.color.trim() ||
-        typeof cardPlayed.value !== "string" ||
-        !cardPlayed.value.trim()
-      ) {
-        socket.emit("action_error", {
-          action: "play_card",
-          message: "Invalid card payload.",
-        });
+      if (!isValidCardPayload(cardPlayed)) {
+        sendActionError(socket, "play_card", "Invalid card payload.");
         return;
       }
 
@@ -366,10 +315,7 @@ function createServer({
       );
 
       if (cardIndex === -1) {
-        socket.emit("action_error", {
-          action: "play_card",
-          message: "Card not found in hand.",
-        });
+        sendActionError(socket, "play_card", "Card not found in hand.");
         return;
       }
 
@@ -385,10 +331,11 @@ function createServer({
         selectedCard.color === "wild";
 
       if (!moveIsValid) {
-        socket.emit("action_error", {
-          action: "play_card",
-          message: "Invalid move. Card must match color, value, or be wild.",
-        });
+        sendActionError(
+          socket,
+          "play_card",
+          "Invalid move. Card must match color, value, or be wild.",
+        );
         return;
       }
 
@@ -406,10 +353,11 @@ function createServer({
         const availableCardCount = room.deck.length + recyclableCardCount;
 
         if (availableCardCount < 2) {
-          socket.emit("action_error", {
-            action: "play_card",
-            message: "Not enough cards left in the deck for draw2.",
-          });
+          sendActionError(
+            socket,
+            "play_card",
+            "Not enough cards left in the deck for draw2.",
+          );
           return;
         }
 
@@ -420,17 +368,19 @@ function createServer({
 
       if (selectedCard.color === "wild") {
         if (!chosenColor) {
-          socket.emit("action_error", {
-            action: "play_card",
-            message: "No color chosen for wild card.",
-          });
+          sendActionError(
+            socket,
+            "play_card",
+            "No color chosen for wild card.",
+          );
           return;
         }
         if (!VALID_COLORS.includes(chosenColor)) {
-          socket.emit("action_error", {
-            action: "play_card",
-            message: "Invalid color choice for wild card.",
-          });
+          sendActionError(
+            socket,
+            "play_card",
+            "Invalid color choice for wild card.",
+          );
           return;
         }
 
@@ -508,57 +458,18 @@ function createServer({
       const roomId = payload?.roomId;
 
       // Validate room ID
-      if (typeof roomId !== "string" || !roomId.trim()) {
-        socket.emit("action_error", {
-          action: "draw_card",
-          message: "Room ID is required.",
-        });
+      if (!isValidRoomId(roomId)) {
+        sendActionError(socket, "draw_card", "Room ID is required.");
         return;
       }
 
       const playerId = socket.id;
       const room = roomState.get(roomId);
 
-      // Validate game state
-      if (!room) {
-        socket.emit("action_error", {
-          action: "draw_card",
-          message: "Room not found.",
-        });
-        return;
-      }
+      const validationError = getGameplayValidationError(room, playerId);
 
-      // Ensure the requesting player belongs to the room.
-      if (!room.players.includes(playerId)) {
-        socket.emit("action_error", {
-          action: "draw_card",
-          message: "You are not a member of this room.",
-        });
-        return;
-      }
-
-      // Game must be in progress first
-      if (room.gameStatus !== "in_progress") {
-        socket.emit("action_error", {
-          action: "draw_card",
-          message: "Game is not active.",
-        });
-        return;
-      }
-
-      if (room.currentTurn !== playerId) {
-        socket.emit("action_error", {
-          action: "draw_card",
-          message: "It is not your turn.",
-        });
-        return;
-      }
-
-      if (!room.hands[playerId]) {
-        socket.emit("action_error", {
-          action: "draw_card",
-          message: "Player hand not found.",
-        });
+      if (validationError !== null) {
+        sendActionError(socket, "draw_card", validationError);
         return;
       }
 
@@ -566,10 +477,11 @@ function createServer({
         const reshuffled = reshuffleDeckFromDiscard(room, shuffleRecycledDeck);
 
         if (!reshuffled) {
-          socket.emit("action_error", {
-            action: "draw_card",
-            message: "Deck is empty and cannot be reshuffled",
-          });
+          sendActionError(
+            socket,
+            "draw_card",
+            "Deck is empty and cannot be reshuffled",
+          );
           return;
         }
       }

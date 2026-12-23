@@ -24,9 +24,17 @@ const broadcastGameEnd = (io, roomId, winner) => {
   });
 };
 
+const sendActionError = (socket, action, message) => {
+  socket.emit("action_error", {
+    action,
+    message,
+  });
+};
+
 module.exports = {
   getGameRoomKey,
   broadcastRoomUpdate,
   sendHandUpdate,
   broadcastGameEnd,
+  sendActionError,
 };
