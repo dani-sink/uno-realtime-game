@@ -1,0 +1,14 @@
+# Installed dependencies
+node_modules/
+
+# Generated builds
+dist/
+build/
+
+# Coverage reports
+coverage/
+
+# Package lock files
+package-lock.json
+yarn.lock
+pnpm-lock.yaml

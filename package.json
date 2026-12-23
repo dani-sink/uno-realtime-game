@@ -1,20 +1,51 @@
 {
-  "name": "project-01",
+  "name": "uno-realtime-game",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "A real-time multiplayer card game built using React, Node.js, Express and Socket.IO",
+  "main": "server/index.js",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server/index.js",
+    "dev:server": "node --watch server/index.js",
+    "dev:client": "npm --prefix client run dev",
+    "dev": "concurrently --names \"SERVER,CLIENT\" --prefix-colors \"blue,green\" --kill-others \"npm:dev:server\" \"npm:dev:client\"",
+    "build:client": "npm --prefix client run build",
+    "lint:client": "npm --prefix client run lint",
+    "preview:client": "npm --prefix client run preview",
+    "format": "prettier --write server client/src",
+    "format:check": "prettier --check server client/src",
+    "test": "node --test"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "uno",
+    "multiplayer",
+    "realtime",
+    "react",
+    "express",
+    "socket.io"
+  ],
+  "homepage": "https://github.com/dani-sink/uno-realtime-game",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dani-sink/uno-realtime-game.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dani-sink/uno-realtime-game/issues"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "author": "Daniel Sinkpon",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
-    "chalk": "^5.6.2",
     "cors": "^2.8.6",
     "express": "^5.2.1",
-    "socket.io": "^4.8.3",
-    "socket.io-client": "^4.8.3"
+    "socket.io": "^4.8.3"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "prettier": "3.10.3",
+    "socket.io-client": "^4.8.4"
   }
 }

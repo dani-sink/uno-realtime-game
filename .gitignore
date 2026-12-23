@@ -1,0 +1,28 @@
+# Reproducible installed dependencies
+node_modules/
+
+# Generated production builds
+dist/
+
+# Generated test coverage reports
+coverage/
+
+# Potentially sensitive configuration
+.env
+
+# Environment-specific configuration
+# Ignore all .env files, except .env.example
+.env.*
+!.env.example
+
+# Runtime and debugging logs
+*.log
+
+# Local editor settings
+.vscode/
+
+# macOS metadata
+.DS_Store
+
+# Windows metadata
+Thumbs.db

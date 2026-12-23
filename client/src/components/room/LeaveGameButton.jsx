@@ -1,16 +1,20 @@
-import React from 'react'
+import React from "react";
 
 const LeaveGameButton = ({
-    winner,
-    onLeaveGame,
+  isInRoom,
+  canLeaveRoom,
+  isLeavingRoom,
+  onLeaveGame,
 }) => {
-    if (!winner) return null;
+  if (!isInRoom) return null;
 
-    return (
-        <div className="reset-section">
-            <button onClick={onLeaveGame}>Leave Game</button>
-        </div>
-    )
-}
+  return (
+    <div className="reset-section">
+      <button onClick={onLeaveGame} disabled={!canLeaveRoom}>
+        {isLeavingRoom ? "Leaving..." : "Leave Game"}
+      </button>
+    </div>
+  );
+};
 
-export default LeaveGameButton
+export default LeaveGameButton;

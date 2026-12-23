@@ -2,7 +2,7 @@
 
 body {
   margin: 0;
-  font-family: 'Inter', sans-serif;
+  font-family: "Inter", sans-serif;
 }
 
 * {
@@ -50,8 +50,8 @@ button:active:not(:disabled) {
 .opponent,
 .center-table,
 .wild-picker {
-    background: rgba(255, 255, 255, 0.02);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  background: rgba(255, 255, 255, 0.02);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
 
 .bottom-panel {
@@ -71,11 +71,10 @@ button:active:not(:disabled) {
 }
 
 .header h1 {
-  font-family: 'Fredoka', sans-serif;
+  font-family: "Fredoka", sans-serif;
   font-weight: 600;
   letter-spacing: 1px;
 }
-
 
 .header h1,
 .header h2 {
@@ -104,7 +103,7 @@ button:active:not(:disabled) {
   padding: 10px 12px;
   border: 1px solid #ccc;
   border-radius: 6px;
-  font-family: 'Inter', 'sans-serif';
+  font-family: "Inter", "sans-serif";
 }
 
 .header-join button,
@@ -118,7 +117,7 @@ button:active:not(:disabled) {
   color: white;
   cursor: pointer;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
-  font-family: 'Inter', 'sans-serif';
+  font-family: "Inter", "sans-serif";
   transition:
     transform 0.15s ease,
     opacity 0.15s ease,
@@ -245,7 +244,7 @@ button:active:not(:disabled) {
 }
 
 .discard-card::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 8px;
   border-radius: 10px;
@@ -407,7 +406,7 @@ button:active:not(:disabled) {
 }
 
 .card::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 6px;
   border-radius: 8px;
@@ -483,38 +482,37 @@ button:active:not(:disabled) {
 /* ================= MOBILE / SMALL SCREEN HAND ================= */
 
 @media (max-width: 900px) {
-    .header h1 {
-        font-size: 2.5rem;
-    }
+  .header h1 {
+    font-size: 2.5rem;
+  }
 
-    .center-table {
-        max-width: 400px;
-        padding: 20px;
-    }
+  .center-table {
+    max-width: 400px;
+    padding: 20px;
+  }
 
-    .center-table h2,
-    .hand-section h2 {
-        font-size: 1.8rem;
-    }
+  .center-table h2,
+  .hand-section h2 {
+    font-size: 1.8rem;
+  }
 
-    .discard-card {
-        width: 100px;
-        height: 140px;
-        font-size: 30px;
-    }
+  .discard-card {
+    width: 100px;
+    height: 140px;
+    font-size: 30px;
+  }
 
-    .card {
-        min-width: 64px;
-        height: 92px;
-        padding: 12px 12px;
-        font-size: 22px;
-    }
+  .card {
+    min-width: 64px;
+    height: 92px;
+    padding: 12px 12px;
+    font-size: 22px;
+  }
 
-    .card-list {
-        max-width: min(1000px, 95vw);
-    }
+  .card-list {
+    max-width: min(1000px, 95vw);
+  }
 }
-
 
 @media (max-width: 768px) {
   .hand {
@@ -541,61 +539,61 @@ button:active:not(:disabled) {
 }
 
 @media (max-width: 600px) {
-    .header {
-        padding: 16px;
-        gap: 12px;
-    }
+  .header {
+    padding: 16px;
+    gap: 12px;
+  }
 
-    .header h1 {
-        font-size: 2rem;
-    }
+  .header h1 {
+    font-size: 2rem;
+  }
 
-    .header h2 {
-        font-size: 1rem;
-    }
+  .header h2 {
+    font-size: 1rem;
+  }
 
-    .meta-content {
-        gap: 16px;
-        font-size: 0.9rem;
-    }
+  .meta-content {
+    gap: 16px;
+    font-size: 0.9rem;
+  }
 
-    .opponent {
-        width: min(280px, 92vw);
-    }
+  .opponent {
+    width: min(280px, 92vw);
+  }
 
-    .center-table {
-        width: min(92vw, 400px);
-        padding: 18px 16px;
-        gap: 18px;
-    }
+  .center-table {
+    width: min(92vw, 400px);
+    padding: 18px 16px;
+    gap: 18px;
+  }
 
-    .center-table h2,
-    .hand-section h2 {
-        font-size: 1.6rem;
-    }
+  .center-table h2,
+  .hand-section h2 {
+    font-size: 1.6rem;
+  }
 
-    .discard-card {
-        width: 88px;
-        height: 124px;
-        font-size: 26px;
-    }
+  .discard-card {
+    width: 88px;
+    height: 124px;
+    font-size: 26px;
+  }
 
-    .card-list {
-        gap: 8px;
-        padding: 10px 12px;
-        justify-content: center;
-    }
+  .card-list {
+    gap: 8px;
+    padding: 10px 12px;
+    justify-content: center;
+  }
 
-    .card {
-        min-width: 58px;
-        height: 84px;
-        padding: 10px 12px;
-        font-size: 20px;
-    }
+  .card {
+    min-width: 58px;
+    height: 84px;
+    padding: 10px 12px;
+    font-size: 20px;
+  }
 
-    .wild-picker {
-        width: min(92vw, 360px);
-    }
+  .wild-picker {
+    width: min(92vw, 360px);
+  }
 }
 
 /* ================= ANIMATIONS ================= */
@@ -618,4 +616,3 @@ button:active:not(:disabled) {
   justify-content: center;
   margin: 24px 0 32px;
 }
-

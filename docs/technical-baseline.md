@@ -79,18 +79,34 @@ regression tests remain outstanding.
 
 ## 7. Known Issues
 
-| ID      | Severity | Description                                            | Status |
-| ------- | -------- | ------------------------------------------------------ | ------ |
-| BUG-001 | Critical | Duplicate room joining can start a self-match          | Open   |
-| BUG-002 | Critical | Malformed event payloads can cause exceptions          | Open   |
-| BUG-003 | Critical | Deck reshuffling can lose remaining cards              | Open   |
-| BUG-004 | Critical | Finished rooms can retain previous game state          | Open   |
-| BUG-005 | High     | Leave Game does not notify the server                  | Open   |
-| BUG-006 | High     | Room membership and private channels require isolation | Open   |
-| BUG-007 | High     | Player identity is tied to temporary socket IDs        | Open   |
-| BUG-008 | High     | Editable room ID affects active gameplay requests      | Open   |
-| BUG-009 | Medium   | Player names are not stored by the server              | Open   |
-| BUG-010 | Medium   | Server and client configuration is hardcoded           | Open   |
+| ID      | Severity             | Description                                            | Status |
+| ------- | -------------------- | ------------------------------------------------------ | ------ |
+| BUG-001 | Critical             | Duplicate room joining can start a self-match          | Open   |
+| BUG-002 | Critical             | Malformed event payloads can cause exceptions          | Open   |
+| BUG-003 | Critical             | Deck reshuffling can lose remaining cards              | Open   |
+| BUG-004 | Critical             | Finished rooms can retain previous game state          | Open   |
+| BUG-005 | High                 | Leave Game does not notify the server                  | Open   |
+| BUG-006 | High                 | Room membership and private channels require isolation | Open   |
+| BUG-007 | High                 | Player identity is tied to temporary socket IDs        | Open   |
+| BUG-008 | High                 | Editable room ID affects active gameplay requests      | Open   |
+| BUG-009 | Medium               | Player names are not stored by the server              | Open   |
+| BUG-010 | Medium               | Server and client configuration is hardcoded           | Open   |
+| BUG-011 | Medium (provisional) | Second regular Chrome tab displays disconnected status | Open   |
+
+### BUG-011 — Browser connection issue
+
+Identified during source cleanup regression testing.
+
+Observed behavior:
+
+- Chrome with two regular tabs: Failed.
+- Chrome regular and incognito windows: Passed.
+- Firefox with two regular tabs: Passed.
+
+Root cause: Not yet established.
+Workaround: Use Firefox or Chrome incognito.
+Investigation scheduled for Phase 3 — Room Management
+and Reliability.
 
 Severity ratings are preliminary engineering assessments.
 
@@ -127,6 +143,33 @@ be investigated before deployment.
 
 The server dependency audit remains outstanding.
 
+### Dependency Remediation — December 13, 2026
+
+Both server and client dependency trees were audited
+and updated using npm audit fix without the --force flag.
+
+| Audit                          | Before | After |
+| ------------------------------ | -----: | ----: |
+| Server dependencies            |      8 |     0 |
+| Client dependencies            |     15 |     0 |
+| Client production dependencies |      3 |     0 |
+
+Verification:
+
+- Server startup: Passed
+- Client startup: Passed
+- Production build: Passed
+- Gameplay regression smoke tests: 7/7 passed
+
+Vite was upgraded from 8.0.8 to 8.4.2.
+
+Both package.json files remained unchanged.
+Dependency changes were confined to the lock files.
+
+All previously reported dependency vulnerabilities
+have been resolved. Application-level security issues
+remain subject to separate investigation.
+
 ## 10. Missing Features
 
 - Reverse cards
@@ -162,3 +205,29 @@ The upgraded application should provide:
 - Production-ready configuration.
 - Public deployment.
 - Professional technical documentation.
+
+## 13. Source Cleanup Results — December 14, 2026
+
+- Removed unused client imports.
+- Removed obsolete commented-out implementations.
+- Reduced App.jsx from 99 lines to 7 lines.
+- Removed the unused chalk dependency.
+- Moved the root socket.io-client dependency to devDependencies.
+- Configured Prettier and formatting scripts.
+- Formatted all 18 application source files.
+- Established consistent LF line endings using .gitattributes.
+
+### Verification
+
+| Check                          | Result               |
+| ------------------------------ | -------------------- |
+| Prettier                       | Passed               |
+| ESLint                         | 0 errors, 0 warnings |
+| Server syntax                  | Passed               |
+| Production build               | Passed               |
+| Server dependency audit        | 0 vulnerabilities    |
+| Client dependency audit        | 0 vulnerabilities    |
+| Firefox regression smoke tests | 8/8 passed           |
+| Production asset hashes        | Unchanged            |
+
+BUG-011 remains open for further investigation.
