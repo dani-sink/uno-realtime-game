@@ -7,12 +7,18 @@ const {
   shuffleDeck,
   reshuffleDeckFromDiscard,
 } = require("./game/deck");
+const { getTopDiscardCard } = require("./game/gameState");
+const { buildRoomSummary, buildGameRoomUpdate } = require("./socket/payloads");
+const {
+  getGameRoomKey,
+  broadcastRoomUpdate,
+  sendHandUpdate,
+  broadcastGameEnd,
+} = require("./socket/broadcasts");
 
 const numPlayers = 2;
 
 const VALID_COLORS = ["green", "blue", "yellow", "red"];
-
-const getGameRoomKey = (roomId) => `game:${roomId}`;
 
 function createServer({
   shuffleInitialDeck = shuffleDeck,
@@ -75,33 +81,19 @@ function createServer({
       room.currentTurn = null;
     }
 
-    // Record card counts for each player
-    const playerCardCounts = {};
-
-    for (const playerId of room.players) {
-      playerCardCounts[playerId] = room.hands[playerId].length;
-    }
-
     // Broadcast updated game state
-    io.to(getGameRoomKey(roomId)).emit("room_update", {
+    broadcastRoomUpdate(
+      io,
       roomId,
-      playerList: room.players,
-      gameStatus: room.gameStatus,
-      currentTurn: room.currentTurn,
-      topDiscardCard:
-        room.discardPile.length > 0
-          ? room.discardPile[room.discardPile.length - 1]
-          : null,
-      playerCardCounts,
-      winner: room.winner,
-    });
+      buildGameRoomUpdate(roomId, room, {
+        includeWinner: true,
+        emptyDiscardAsNull: true,
+      }),
+    );
 
     // Emit game completion event if necessary
     if (gameEndedByDeparture) {
-      io.to(getGameRoomKey(roomId)).emit("game_end", {
-        roomId,
-        winner: room.winner,
-      });
+      broadcastGameEnd(io, roomId, room.winner);
     }
 
     console.log(`User ${socket.id} left ${roomId}`);
@@ -162,12 +154,7 @@ function createServer({
         room.currentTurn = socket.id;
 
         // Notify room that a player joined (waiting state)
-        io.to(getGameRoomKey(roomId)).emit("room_update", {
-          roomId,
-          playerList: room.players,
-          gameStatus: room.gameStatus,
-          currentTurn: room.currentTurn,
-        });
+        broadcastRoomUpdate(io, roomId, buildRoomSummary(roomId, room));
 
         return;
       }
@@ -241,32 +228,14 @@ function createServer({
       room.currentTurn = room.players[0];
       room.gameStatus = "in_progress";
 
-      const topDiscardCard = room.discardPile[room.discardPile.length - 1];
-
       console.log(`User ${socket.id} joined ${roomId}`);
 
-      // Record card counts for each player
-      const playerCardCounts = {};
-      for (const player_id of room.players) {
-        playerCardCounts[player_id] = room.hands[player_id].length;
-      }
-
       // Broadcast shared game state to all players
-      io.to(getGameRoomKey(roomId)).emit("room_update", {
-        roomId,
-        playerList: room.players,
-        gameStatus: room.gameStatus,
-        currentTurn: room.currentTurn,
-        topDiscardCard,
-        playerCardCounts,
-      });
+      broadcastRoomUpdate(io, roomId, buildGameRoomUpdate(roomId, room));
 
       // Send each player their private hand
       for (const playerId of room.players) {
-        io.to(playerId).emit("hand_update", {
-          playerId,
-          playerHand: room.hands[playerId],
-        });
+        sendHandUpdate(io, playerId, room.hands[playerId]);
       }
     });
 
@@ -408,8 +377,7 @@ function createServer({
       const selectedCard = room.hands[playerId][cardIndex];
 
       // Validate move against the current top discard card
-      const currentTopDiscardCard =
-        room.discardPile[room.discardPile.length - 1];
+      const currentTopDiscardCard = getTopDiscardCard(room);
 
       const moveIsValid =
         selectedCard.color === currentTopDiscardCard.color ||
@@ -477,38 +445,23 @@ function createServer({
       room.hands[playerId].splice(cardIndex, 1);
       room.discardPile.push(playedDiscardCard);
 
-      const topDiscardCard = room.discardPile[room.discardPile.length - 1];
-
       // End the game immediately if the player has no cards left
       if (room.hands[playerId].length === 0) {
         room.winner = playerId;
         room.gameStatus = "finished";
         room.currentTurn = null;
 
-        const playerCardCounts = {};
-        for (const player_id of room.players) {
-          playerCardCounts[player_id] = room.hands[player_id].length;
-        }
-
-        io.to(getGameRoomKey(roomId)).emit("room_update", {
+        broadcastRoomUpdate(
+          io,
           roomId,
-          playerList: room.players,
-          gameStatus: room.gameStatus,
-          currentTurn: room.currentTurn,
-          topDiscardCard,
-          playerCardCounts,
-          winner: room.winner,
-        });
+          buildGameRoomUpdate(roomId, room, {
+            includeWinner: true,
+          }),
+        );
 
-        io.to(playerId).emit("hand_update", {
-          playerId,
-          playerHand: room.hands[playerId],
-        });
+        sendHandUpdate(io, playerId, room.hands[playerId]);
 
-        io.to(getGameRoomKey(roomId)).emit("game_end", {
-          roomId,
-          winner: playerId,
-        });
+        broadcastGameEnd(io, roomId, playerId);
 
         return;
       }
@@ -531,38 +484,21 @@ function createServer({
 
         room.hands[targetPlayerId].push(firstDrawnCard, secondDrawnCard);
 
-        io.to(targetPlayerId).emit("hand_update", {
-          playerId: targetPlayerId,
-          playerHand: room.hands[targetPlayerId],
-          drawnCards: [firstDrawnCard, secondDrawnCard],
-        });
+        sendHandUpdate(io, targetPlayerId, room.hands[targetPlayerId], [
+          firstDrawnCard,
+          secondDrawnCard,
+        ]);
       }
 
       // Advance turn
       const nextIndex = (currentIndex + turnSteps) % room.players.length;
       room.currentTurn = room.players[nextIndex];
 
-      // Record card counts for each player
-      const playerCardCounts = {};
-      for (const player_id of room.players) {
-        playerCardCounts[player_id] = room.hands[player_id].length;
-      }
-
       // Broadcast updated shared game state
-      io.to(getGameRoomKey(roomId)).emit("room_update", {
-        roomId,
-        playerList: room.players,
-        gameStatus: room.gameStatus,
-        currentTurn: room.currentTurn,
-        playerCardCounts,
-        topDiscardCard,
-      });
+      broadcastRoomUpdate(io, roomId, buildGameRoomUpdate(roomId, room));
 
       // Send updated hand to the acting player
-      io.to(playerId).emit("hand_update", {
-        playerId,
-        playerHand: room.hands[playerId],
-      });
+      sendHandUpdate(io, playerId, room.hands[playerId]);
     });
 
     // =====================
@@ -648,30 +584,11 @@ function createServer({
       const nextIndex = (currentIndex + 1) % room.players.length;
       room.currentTurn = room.players[nextIndex];
 
-      const topDiscardCard = room.discardPile[room.discardPile.length - 1];
-
-      // Record card counts for each player
-      const playerCardCounts = {};
-      for (const player_id of room.players) {
-        playerCardCounts[player_id] = room.hands[player_id].length;
-      }
-
       // Broadcast updated game state
-      io.to(getGameRoomKey(roomId)).emit("room_update", {
-        roomId,
-        playerList: room.players,
-        gameStatus: room.gameStatus,
-        currentTurn: room.currentTurn,
-        topDiscardCard,
-        playerCardCounts,
-      });
+      broadcastRoomUpdate(io, roomId, buildGameRoomUpdate(roomId, room));
 
       // Send updated hand to acting player
-      io.to(playerId).emit("hand_update", {
-        playerId,
-        playerHand: room.hands[playerId],
-        drawnCards: [drawnCard],
-      });
+      sendHandUpdate(io, playerId, room.hands[playerId], [drawnCard]);
     });
 
     socket.on("disconnecting", () => {
