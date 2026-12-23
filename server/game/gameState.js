@@ -42,8 +42,37 @@ const initializeGame = (room, shuffleInitialDeck) => {
   room.gameStatus = "in_progress";
 };
 
+const findCardIndex = (hand, cardPlayed) => {
+  return hand.findIndex(
+    (card) =>
+      card.color === cardPlayed.color && card.value === cardPlayed.value,
+  );
+};
+
+const getPlayerAtOffset = (room, playerId, offset = 1) => {
+  const currentIndex = room.players.findIndex((id) => id === playerId);
+
+  const nextIndex = (currentIndex + offset) % room.players.length;
+
+  return room.players[nextIndex];
+};
+
+const advanceTurn = (room, playerId, turnSteps = 1) => {
+  room.currentTurn = getPlayerAtOffset(room, playerId, turnSteps);
+};
+
+const finishGame = (room, winnerId) => {
+  room.winner = winnerId;
+  room.gameStatus = "finished";
+  room.currentTurn = null;
+};
+
 module.exports = {
   getPlayerCardCounts,
   getTopDiscardCard,
   initializeGame,
+  findCardIndex,
+  getPlayerAtOffset,
+  advanceTurn,
+  finishGame,
 };

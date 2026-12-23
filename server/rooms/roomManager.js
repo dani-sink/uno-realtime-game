@@ -1,3 +1,5 @@
+const { finishGame } = require("../game/gameState");
+
 const createRoom = (playerId) => {
   return {
     players: [playerId],
@@ -94,9 +96,7 @@ const applyRoomDeparture = (roomState, { roomId, room, updatedPlayers }) => {
   // If a player leaves during an active game,
   // declare the remaining player the winner.
   if (gameEndedByDeparture) {
-    room.gameStatus = "finished";
-    room.winner = updatedPlayers[0];
-    room.currentTurn = null;
+    finishGame(room, updatedPlayers[0]);
   }
 
   return {

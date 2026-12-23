@@ -2,8 +2,8 @@ const express = require("express");
 const http = require("http");
 const cors = require("cors");
 const { Server } = require("socket.io");
-const { shuffleDeck, reshuffleDeckFromDiscard } = require("./game/deck");
-const { getTopDiscardCard, initializeGame } = require("./game/gameState");
+const { shuffleDeck } = require("./game/deck");
+const { initializeGame } = require("./game/gameState");
 const { buildRoomSummary, buildGameRoomUpdate } = require("./socket/payloads");
 const {
   getGameRoomKey,
@@ -23,10 +23,9 @@ const {
   prepareRoomDeparture,
   applyRoomDeparture,
 } = require("./rooms/roomManager");
+const { drawCard, playCard } = require("./game/gameActions");
 
 const numPlayers = 2;
-
-const VALID_COLORS = ["green", "blue", "yellow", "red"];
 
 function createServer({
   shuffleInitialDeck = shuffleDeck,
@@ -233,153 +232,54 @@ function createServer({
         return;
       }
 
-      // Validate the submitted card structure
+      // Validate submitted card structure
       if (!isValidCardPayload(cardPlayed)) {
         sendActionError(socket, "play_card", "Invalid card payload.");
         return;
       }
 
-      // Ensure the player actually has the selected card
-      const cardIndex = room.hands[playerId].findIndex(
-        (card) =>
-          card.color === cardPlayed.color && card.value === cardPlayed.value,
-      );
+      // Execute gameplay operation
+      const result = playCard({
+        room,
+        playerId,
+        cardPlayed,
+        chosenColor,
+        shuffleRecycledDeck,
+      });
 
-      if (cardIndex === -1) {
-        sendActionError(socket, "play_card", "Card not found in hand.");
+      if (!result.success) {
+        sendActionError(socket, "play_card", result.message);
         return;
       }
 
-      // Retrieve the authoritative card from the player's hand
-      const selectedCard = room.hands[playerId][cardIndex];
+      // Send private hand update to the penalty recipient
+      if (result.penalty !== null) {
+        const { playerId: targetPlayerId, drawnCards } = result.penalty;
 
-      // Validate move against the current top discard card
-      const currentTopDiscardCard = getTopDiscardCard(room);
-
-      const moveIsValid =
-        selectedCard.color === currentTopDiscardCard.color ||
-        selectedCard.value === currentTopDiscardCard.value ||
-        selectedCard.color === "wild";
-
-      if (!moveIsValid) {
-        sendActionError(
-          socket,
-          "play_card",
-          "Invalid move. Card must match color, value, or be wild.",
-        );
-        return;
-      }
-
-      // Determine whether this valid move will end the game
-      const isFinalCard = room.hands[playerId].length === 1;
-
-      // Validate draw2 availability only if the game will continue
-      if (
-        !isFinalCard &&
-        selectedCard.value === "draw2" &&
-        room.deck.length < 2
-      ) {
-        const recyclableCardCount = Math.max(0, room.discardPile.length - 1);
-
-        const availableCardCount = room.deck.length + recyclableCardCount;
-
-        if (availableCardCount < 2) {
-          sendActionError(
-            socket,
-            "play_card",
-            "Not enough cards left in the deck for draw2.",
-          );
-          return;
-        }
-
-        reshuffleDeckFromDiscard(room, shuffleRecycledDeck);
-      }
-
-      let playedDiscardCard = selectedCard;
-
-      if (selectedCard.color === "wild") {
-        if (!chosenColor) {
-          sendActionError(
-            socket,
-            "play_card",
-            "No color chosen for wild card.",
-          );
-          return;
-        }
-        if (!VALID_COLORS.includes(chosenColor)) {
-          sendActionError(
-            socket,
-            "play_card",
-            "Invalid color choice for wild card.",
-          );
-          return;
-        }
-
-        playedDiscardCard = {
-          color: chosenColor,
-          value: "wild",
-          originalColor: "wild",
-        };
-      }
-
-      // Apply the played card
-      room.hands[playerId].splice(cardIndex, 1);
-      room.discardPile.push(playedDiscardCard);
-
-      // End the game immediately if the player has no cards left
-      if (room.hands[playerId].length === 0) {
-        room.winner = playerId;
-        room.gameStatus = "finished";
-        room.currentTurn = null;
-
-        broadcastRoomUpdate(
+        sendHandUpdate(
           io,
-          roomId,
-          buildGameRoomUpdate(roomId, room, {
-            includeWinner: true,
-          }),
+          targetPlayerId,
+          room.hands[targetPlayerId],
+          drawnCards,
         );
-
-        sendHandUpdate(io, playerId, room.hands[playerId]);
-
-        broadcastGameEnd(io, roomId, playerId);
-
-        return;
       }
-
-      // Determine how many turn positions to advance
-      let turnSteps = 1;
-      if (selectedCard.value === "skip" || selectedCard.value === "draw2") {
-        turnSteps = 2;
-      }
-
-      const currentIndex = room.players.findIndex((id) => id === playerId);
-
-      // Apply draw2 effect to the next player before advancing turn
-      if (selectedCard.value === "draw2") {
-        const targetPlayerIndex = (currentIndex + 1) % room.players.length;
-        const targetPlayerId = room.players[targetPlayerIndex];
-
-        const firstDrawnCard = room.deck.pop();
-        const secondDrawnCard = room.deck.pop();
-
-        room.hands[targetPlayerId].push(firstDrawnCard, secondDrawnCard);
-
-        sendHandUpdate(io, targetPlayerId, room.hands[targetPlayerId], [
-          firstDrawnCard,
-          secondDrawnCard,
-        ]);
-      }
-
-      // Advance turn
-      const nextIndex = (currentIndex + turnSteps) % room.players.length;
-      room.currentTurn = room.players[nextIndex];
 
       // Broadcast updated shared game state
-      broadcastRoomUpdate(io, roomId, buildGameRoomUpdate(roomId, room));
+      broadcastRoomUpdate(
+        io,
+        roomId,
+        buildGameRoomUpdate(roomId, room, {
+          includeWinner: result.gameEnded,
+        }),
+      );
 
       // Send updated hand to the acting player
       sendHandUpdate(io, playerId, room.hands[playerId]);
+
+      // Broadcast game completion if necessary
+      if (result.gameEnded) {
+        broadcastGameEnd(io, roomId, room.winner);
+      }
     });
 
     // =====================
@@ -404,34 +304,19 @@ function createServer({
         return;
       }
 
-      if (room.deck.length <= 0) {
-        const reshuffled = reshuffleDeckFromDiscard(room, shuffleRecycledDeck);
+      // Execute gameplay operation
+      const result = drawCard(room, playerId, shuffleRecycledDeck);
 
-        if (!reshuffled) {
-          sendActionError(
-            socket,
-            "draw_card",
-            "Deck is empty and cannot be reshuffled",
-          );
-          return;
-        }
+      if (!result.success) {
+        sendActionError(socket, "draw_card", result.message);
+        return;
       }
-
-      // Apply move: remove one card from the deck
-      const drawnCard = room.deck.pop();
-      // Add it to player hand
-      room.hands[playerId].push(drawnCard);
-
-      // Advance turn to next player
-      const currentIndex = room.players.findIndex((id) => id === playerId);
-      const nextIndex = (currentIndex + 1) % room.players.length;
-      room.currentTurn = room.players[nextIndex];
 
       // Broadcast updated game state
       broadcastRoomUpdate(io, roomId, buildGameRoomUpdate(roomId, room));
 
-      // Send updated hand to acting player
-      sendHandUpdate(io, playerId, room.hands[playerId], [drawnCard]);
+      // Send updated hand to the acting player
+      sendHandUpdate(io, playerId, room.hands[playerId], result.drawnCards);
     });
 
     socket.on("disconnecting", () => {
